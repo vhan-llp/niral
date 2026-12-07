@@ -48,28 +48,29 @@ function OnboardingContent() {
 
   const searchParams = useSearchParams();
   const fromParam = searchParams.get('from');
+  const redirectParam = searchParams.get('redirect');
   const initialMode = searchParams.get('mode') === 'signup' ? 'signup' : 'signin';
   const initialStep = (searchParams.get('step') as 'select' | 'create') || 'select';
   const queryEmail = searchParams.get('email') || '';
 
-  // Navigation: Go back to previous location, active org dashboard, or landing page
   const handleBack = () => {
-    // 1. If explicit "from" was provided in the URL:
-    if (fromParam) {
+    if (!currentUser) {
+      router.push('/');
+      return;
+    }
+    if (
+      fromParam &&
+      fromParam.startsWith('/') &&
+      !fromParam.startsWith('/auth') &&
+      !fromParam.startsWith('/onboarding')
+    ) {
       router.push(fromParam);
       return;
     }
-    // 2. If user has in-site history:
-    if (typeof window !== 'undefined' && window.history.length > 1 && document.referrer && document.referrer.includes(window.location.host)) {
-      router.back();
-      return;
-    }
-    // 3. Fallback: If user has an active organization, go to its dashboard:
     if (currentOrg) {
-      router.push('/crm/dashboard');
+      router.push('/apps');
       return;
     }
-    // 4. Default fallback: landing page:
     router.push('/');
   };
 
@@ -390,6 +391,10 @@ function OnboardingContent() {
 
       toast.success(authMode === 'signin' ? 'Signed in successfully!' : 'Account created successfully!');
       await refreshWorkspace(false);
+      if (redirectParam && redirectParam.startsWith('/')) {
+        router.replace(redirectParam);
+        return;
+      }
     } catch (primaryErr: any) {
       console.warn('Primary server auth failed, executing browser client fallback:', primaryErr.message);
 
@@ -417,6 +422,10 @@ function OnboardingContent() {
 
         toast.success(authMode === 'signin' ? 'Signed in successfully!' : 'Account created successfully!');
         await refreshWorkspace(false);
+        if (redirectParam && redirectParam.startsWith('/')) {
+          router.replace(redirectParam);
+          return;
+        }
       } catch (fallbackErr: any) {
         const raw = (fallbackErr?.message || primaryErr?.message || '').toLowerCase();
         let msg = 'Authentication failed. Please verify your credentials.';
@@ -493,193 +502,95 @@ function OnboardingContent() {
   };
 
   return (
-    <div className="h-screen max-h-screen overflow-hidden bg-[#F7F8FA] flex flex-col lg:flex-row font-sans selection:bg-[#3659C9] selection:text-white">
-      {/* LEFT COLUMN: Clean Brand, Product Statement & Suite Architecture (Fixed, No Scroll) */}
-      <div className="lg:w-[44%] xl:w-[40%] h-full max-h-screen overflow-hidden bg-[#0B0F19] text-white p-8 lg:p-12 flex flex-col justify-between relative flex-shrink-0 border-b lg:border-b-0 lg:border-r border-slate-800/80">
-        {/* Subtle Ambient Background Glow */}
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,#1E3A8A_0%,transparent_60%)] opacity-25 pointer-events-none" />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom_right,#312E81_0%,transparent_60%)] opacity-15 pointer-events-none" />
-
-        {/* Top: Header & Navigation */}
-        <div className="relative z-10 space-y-4">
-          <div className="flex items-center justify-between">
-            <button
-              type="button"
-              onClick={handleBack}
-              className="inline-flex items-center space-x-1.5 text-xs text-slate-400 hover:text-white transition-colors cursor-pointer group"
-              title={currentOrg ? `Back to ${currentOrg.name}` : fromParam === '/' ? 'Back to Landing Page' : 'Back'}
-            >
-              <ChevronLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
-              <span>{currentOrg ? `Back to ${currentOrg.name}` : 'Back'}</span>
-            </button>
-          </div>
-
-          <Link href="/" className="flex items-center space-x-3 pt-2 group cursor-pointer inline-flex">
-            <img
-              src="/niral-icon.png"
-              alt="Niral"
-              className="w-10 h-10 object-contain drop-shadow-md group-hover:scale-105 transition-transform"
-            />
-            <img
-              src="/niral-wordmark.png"
-              alt="NIRAL"
-              className="h-4.5 w-auto object-contain brightness-0 invert"
-            />
-          </Link>
-        </div>
-
-        {/* Middle: Dynamic App Overview (CRM / HRM / Suite) */}
-        <div className="relative z-10 my-auto py-6 space-y-4">
-          {selectedApps.hrm && !selectedApps.crm ? (
-            <>
-              <div className="space-y-2">
-                <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-white leading-snug">
-                  People & leave ops, simplified.
-                </h2>
-                <p className="text-xs sm:text-sm text-slate-400 leading-relaxed font-normal">
-                  A unified HRM built for clarity and compliance. Manage employee leave & WFH requests, biometric attendance, and company working policies in one workspace.
-                </p>
-              </div>
-              <div className="space-y-2 pt-2 text-xs text-slate-300">
-                <div className="flex items-center space-x-2.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-blue-400 flex-shrink-0" />
-                  <span>Automated CL, SL, EL & WFH balances with half-day rules</span>
-                </div>
-                <div className="flex items-center space-x-2.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 flex-shrink-0" />
-                  <span>Cloud biometric attendance sync & shortfall detection</span>
-                </div>
-                <div className="flex items-center space-x-2.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-purple-400 flex-shrink-0" />
-                  <span>Manager approvals & organization holiday calendars</span>
-                </div>
-              </div>
-            </>
-          ) : !initialApp || (selectedApps.crm && selectedApps.hrm) ? (
-            <>
-              <div className="space-y-2">
-                <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-white leading-snug">
-                  One platform. Every business app.
-                </h2>
-                <p className="text-xs sm:text-sm text-slate-400 leading-relaxed font-normal">
-                  Niral brings your company&apos;s CRM, HRM, and operations together under one encrypted workspace—switch between apps without logging in again.
-                </p>
-              </div>
-              <div className="space-y-2 pt-2 text-xs text-slate-300">
-                <div className="flex items-center space-x-2.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-blue-400 flex-shrink-0" />
-                  <span>Niral CRM: leads, contacts, deal pipelines & tasks</span>
-                </div>
-                <div className="flex items-center space-x-2.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 flex-shrink-0" />
-                  <span>Niral HRM: leave policies, WFH & biometric attendance</span>
-                </div>
-                <div className="flex items-center space-x-2.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-purple-400 flex-shrink-0" />
-                  <span>Unified multi-tenant workspaces & role governance</span>
-                </div>
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="space-y-2">
-                <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-white leading-snug">
-                  Sales velocity, simplified.
-                </h2>
-                <p className="text-xs sm:text-sm text-slate-400 leading-relaxed font-normal">
-                  A streamlined CRM built for clarity and speed. Manage inbound leads, track deals through active stages, and connect follow-up tasks in one workspace.
-                </p>
-              </div>
-              <div className="space-y-2 pt-2 text-xs text-slate-300">
-                <div className="flex items-center space-x-2.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-blue-400 flex-shrink-0" />
-                  <span>Full-cycle lead qualification & contact tracking</span>
-                </div>
-                <div className="flex items-center space-x-2.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 flex-shrink-0" />
-                  <span>Stage-based deal pipelines with value summaries</span>
-                </div>
-                <div className="flex items-center space-x-2.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-purple-400 flex-shrink-0" />
-                  <span>Contextual tasks linked to leads, contacts & deals</span>
-                </div>
-              </div>
-            </>
-          )}
-        </div>
-
-        {/* Bottom: Clean Infrastructure Statement */}
-        <div className="relative z-10 pt-4 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400 font-mono">
-          <div className="flex items-center space-x-2">
-            <Shield className="w-3.5 h-3.5 text-slate-400" />
-            <span>Encrypted Multi-Tenant Session</span>
-          </div>
-          <span>© 2026 NIRAL</span>
-        </div>
+    <div className="min-h-[100dvh] bg-white flex flex-col lg:flex-row font-sans selection:bg-[#0A0D14] selection:text-white">
+      {/* Mobile/Tablet Top Bar */}
+      <div className="lg:hidden flex items-center justify-between px-4 h-14 bg-white border-b border-[#E6E8EC] shrink-0">
+        <Link href="/" className="flex items-center space-x-2">
+          <img src="/niral-icon.png" alt="Niral" className="w-6 h-6 object-contain" />
+          <img src="/niral-wordmark.png" alt="NIRAL" className="h-3.5 w-auto object-contain" />
+        </Link>
+        <button
+          type="button"
+          onClick={handleBack}
+          className="inline-flex items-center space-x-1 text-xs font-medium text-[#646B7A] hover:text-[#0A0D14] transition-colors cursor-pointer"
+        >
+          <ChevronLeft className="w-3.5 h-3.5" />
+          <span>{currentUser && currentOrg ? `Back to ${currentOrg.name}` : 'Home'}</span>
+        </button>
       </div>
 
-      {/* RIGHT COLUMN: Authentication & Organization Stepper (Scrollable only if content overflows) */}
-      <div className="flex-1 h-full max-h-screen overflow-y-auto p-6 sm:p-10 lg:p-12 flex flex-col items-center no-scrollbar">
-        <div className="max-w-xl w-full my-auto py-6 pb-16 space-y-6">
+      {/* LEFT COLUMN: Architectural Brand Panel */}
+      <aside className="hidden lg:flex lg:w-[45%] xl:w-[42%] min-h-[100dvh] bg-[#0A0D14] text-white p-10 xl:p-14 flex-col justify-between relative overflow-hidden shrink-0">
+        {/* Subtle Architectural Hairline Grid */}
+        <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.035)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.035)_1px,transparent_1px)] bg-[size:48px_48px] pointer-events-none" />
+
+        <div className="relative z-10 flex items-center justify-between">
+          <Link href="/" className="flex items-center space-x-2.5 w-fit">
+            <img src="/niral-icon.png" alt="Niral" className="w-7 h-7 object-contain" />
+            <img src="/niral-wordmark.png" alt="NIRAL" className="h-3.5 w-auto object-contain brightness-0 invert" />
+          </Link>
+          <button
+            type="button"
+            onClick={handleBack}
+            className="inline-flex items-center space-x-1 text-xs text-white/60 hover:text-white transition-colors cursor-pointer"
+          >
+            <ChevronLeft className="w-3.5 h-3.5" />
+            <span>{currentUser && currentOrg ? currentOrg.name : 'Home'}</span>
+          </button>
+        </div>
+
+        <div className="relative z-10 my-auto max-w-sm space-y-5">
+          <div className="flex items-center gap-1.5">
+            <span className="h-1 w-6 rounded-full bg-[#1246A8]" />
+            <span className="h-1 w-4 rounded-full bg-[#0D9488]" />
+            <span className="h-1 w-4 rounded-full bg-[#D97706]" />
+          </div>
+          <h2
+            className="text-3xl xl:text-[34px] font-semibold tracking-[-0.03em] text-white leading-[1.12]"
+            style={{ fontFamily: 'var(--font-jakarta), var(--font-inter), sans-serif' }}
+          >
+            Built for teams that run on clarity.
+          </h2>
+          <p className="text-sm text-white/60 leading-relaxed">
+            Sales pipelines, customer records, and people operations in one unified workspace.
+          </p>
+        </div>
+
+        <div className="relative z-10 text-xs text-white/40">
+          Niral Business Suite
+        </div>
+      </aside>
+
+      {/* RIGHT COLUMN: Clean Form Canvas */}
+      <div className="flex-1 min-h-[calc(100dvh-3.5rem)] lg:min-h-[100dvh] bg-white p-5 sm:p-10 lg:p-14 flex flex-col items-center justify-center">
+        <div className={`${!currentUser ? 'max-w-[360px]' : 'max-w-lg'} w-full my-auto py-4 space-y-6`}>
           {/* STATE 1: LOADING SESSION */}
           {isWorkspaceLoading ? (
-            <div className="bg-white rounded-2xl shadow-xl border border-[#E7EAF0] p-12 flex flex-col items-center justify-center space-y-4 animate-in fade-in duration-150">
-              <Loader2 className="w-8 h-8 animate-spin text-[#3659C9]" />
-              <p className="text-xs text-[#697386] font-medium">Verifying authenticated session...</p>
+            <div className="py-12 flex flex-col items-center justify-center space-y-3">
+              <Loader2 className="w-6 h-6 animate-spin text-[#0A0D14]" />
+              <p className="text-xs text-[#646B7A]">Loading workspace...</p>
             </div>
           ) : !currentUser ? (
-            /* STATE 2: NOT AUTHENTICATED -> IN-PLACE SIGN IN / SIGN UP (NO REDIRECT TO ANOTHER PAGE) */
-            <div className="bg-white rounded-2xl shadow-xl border border-[#E7EAF0] p-6 sm:p-8 animate-in fade-in zoom-in-95 duration-150 space-y-6">
+            /* STATE 2: SIGN IN / CREATE ACCOUNT */
+            <div className="space-y-6">
               <div>
-                <h1 className="text-xl font-bold text-[#171B26] tracking-tight">
-                  {authMode === 'signin' ? 'Sign in to Niral' : 'Create your Niral account'}
+                <h1
+                  className="text-2xl font-semibold text-[#0A0D14] tracking-[-0.02em]"
+                  style={{ fontFamily: 'var(--font-jakarta), var(--font-inter), sans-serif' }}
+                >
+                  {authMode === 'signin' ? 'Sign in' : 'Create account'}
                 </h1>
-                <p className="text-xs text-[#697386] mt-1">
+                <p className="text-xs text-[#646B7A] mt-1">
                   {authMode === 'signin'
-                    ? 'Enter your credentials to access your company workspaces.'
-                    : 'Start your unified account to manage CRM pipelines and team operations.'}
+                    ? 'Enter your email and password to continue.'
+                    : 'Enter your details to get started with Niral.'}
                 </p>
-              </div>
-
-              {/* Tab Selector: Sign In vs Create Account */}
-              <div className="grid grid-cols-2 p-1 bg-[#F1F3F7] rounded-xl border border-[#E7EAF0]">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAuthMode('signin');
-                    setAuthError(null);
-                  }}
-                  className={`py-2 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
-                    authMode === 'signin'
-                      ? 'bg-white text-[#171B26] shadow-xs'
-                      : 'text-[#697386] hover:text-[#171B26]'
-                  }`}
-                >
-                  Sign In
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAuthMode('signup');
-                    setAuthError(null);
-                  }}
-                  className={`py-2 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
-                    authMode === 'signup'
-                      ? 'bg-white text-[#171B26] shadow-xs'
-                      : 'text-[#697386] hover:text-[#171B26]'
-                  }`}
-                >
-                  Create Account
-                </button>
               </div>
 
               {/* Error Banner */}
               {authError && (
-                <div className="p-3 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-xs text-[#B91C1C] space-y-2">
-                  <div className="flex items-start space-x-2">
-                    <div className="w-1.5 h-1.5 rounded-full bg-[#B91C1C] mt-1.5 flex-shrink-0" />
-                    <span>{authError}</span>
-                  </div>
+                <div className="p-3 rounded-md bg-red-50 border border-red-200 text-xs text-red-700 space-y-2">
+                  <p>{authError}</p>
                   {authError.includes('already has a Niral account') && authEmail.trim() && (
                     <button
                       type="button"
@@ -695,52 +606,55 @@ function OnboardingContent() {
                           toast.success(`Password setup/reset email sent to ${authEmail.trim()}`);
                         }
                       }}
-                      className="inline-flex items-center px-3 py-1.5 rounded-md bg-white border border-[#FECACA] text-[#B91C1C] font-semibold hover:bg-red-50 cursor-pointer"
+                      className="inline-flex items-center px-2.5 py-1 rounded bg-white border border-red-200 text-red-700 font-medium hover:bg-red-50 cursor-pointer"
                     >
-                      Send Password Setup / Reset Email
+                      Send Password Reset Email
                     </button>
                   )}
                 </div>
               )}
 
-              {/* In-Place Auth Form */}
+              {/* Auth Form */}
               <form onSubmit={handleAuthSubmit} className="space-y-4">
                 {authMode === 'signup' && (
                   <div>
-                    <label className="block text-xs font-semibold text-[#171B26] mb-1.5">Full Name *</label>
-                    <div className="relative flex items-center">
-                      <User className="w-4 h-4 text-[#9AA2B1] absolute left-3 pointer-events-none" />
-                      <input
-                        type="text"
-                        required
-                        placeholder="e.g. John Doe"
-                        value={authFullName}
-                        onChange={(e) => setAuthFullName(e.target.value)}
-                        className="w-full text-xs pl-9 pr-3 py-2.5 rounded-lg border border-[#BAC0CE] focus:border-[#3659C9] focus:ring-1 focus:ring-[#3659C9] focus:outline-none transition-all"
-                      />
-                    </div>
+                    <label className="block text-xs font-medium text-[#0A0D14] mb-1.5">Full name</label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="John Doe"
+                      value={authFullName}
+                      onChange={(e) => setAuthFullName(e.target.value)}
+                      className="w-full h-10 text-xs px-3 rounded-md border border-[#E6E8EC] bg-white text-[#0A0D14] placeholder:text-[#9AA2B1] focus:border-[#0A0D14] focus:outline-none transition-colors"
+                    />
                   </div>
                 )}
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#171B26] mb-1.5">Work Email *</label>
-                  <div className="relative flex items-center">
-                    <Mail className="w-4 h-4 text-[#9AA2B1] absolute left-3 pointer-events-none" />
-                    <input
-                      type="email"
-                      required
-                      placeholder="name@company.com"
-                      value={authEmail}
-                      onChange={(e) => setAuthEmail(e.target.value)}
-                      className="w-full text-xs pl-9 pr-3 py-2.5 rounded-lg border border-[#BAC0CE] focus:border-[#3659C9] focus:ring-1 focus:ring-[#3659C9] focus:outline-none transition-all"
-                    />
-                  </div>
+                  <label className="block text-xs font-medium text-[#0A0D14] mb-1.5">Email</label>
+                  <input
+                    type="email"
+                    required
+                    placeholder="name@company.com"
+                    value={authEmail}
+                    onChange={(e) => setAuthEmail(e.target.value)}
+                    className="w-full h-10 text-xs px-3 rounded-md border border-[#E6E8EC] bg-white text-[#0A0D14] placeholder:text-[#9AA2B1] focus:border-[#0A0D14] focus:outline-none transition-colors"
+                  />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#171B26] mb-1.5">Password *</label>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="block text-xs font-medium text-[#0A0D14]">Password</label>
+                    {authMode === 'signin' && (
+                      <Link
+                        href="/auth/forgot-password"
+                        className="text-[11px] font-medium text-[#646B7A] hover:text-[#0A0D14] transition-colors"
+                      >
+                        Forgot password?
+                      </Link>
+                    )}
+                  </div>
                   <div className="relative flex items-center">
-                    <Lock className="w-4 h-4 text-[#9AA2B1] absolute left-3 pointer-events-none" />
                     <input
                       type={showPassword ? 'text' : 'password'}
                       required
@@ -748,12 +662,13 @@ function OnboardingContent() {
                       placeholder="••••••••"
                       value={authPassword}
                       onChange={(e) => setAuthPassword(e.target.value)}
-                      className="w-full text-xs pl-9 pr-10 py-2.5 rounded-lg border border-[#BAC0CE] focus:border-[#3659C9] focus:ring-1 focus:ring-[#3659C9] focus:outline-none transition-all"
+                      className="w-full h-10 text-xs px-3 pr-10 rounded-md border border-[#E6E8EC] bg-white text-[#0A0D14] placeholder:text-[#9AA2B1] focus:border-[#0A0D14] focus:outline-none transition-colors"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 text-[#9AA2B1] hover:text-[#171B26]"
+                      className="absolute right-3 text-[#9AA2B1] hover:text-[#0A0D14] cursor-pointer"
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
                     >
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
@@ -763,42 +678,62 @@ function OnboardingContent() {
                 <button
                   type="submit"
                   disabled={isAuthSubmitting}
-                  className="w-full py-2.5 rounded-xl bg-[#3659C9] hover:bg-[#2B47A1] text-white text-xs font-semibold shadow-xs transition-colors flex items-center justify-center space-x-1.5 disabled:opacity-50 cursor-pointer"
+                  className="w-full h-10 rounded-md bg-[#0A0D14] hover:bg-[#1E2433] text-white text-xs font-medium transition-colors flex items-center justify-center space-x-1.5 disabled:opacity-50 cursor-pointer"
                 >
                   {isAuthSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  <span>{authMode === 'signin' ? 'Sign In & Continue' : 'Create Account & Continue'}</span>
-                  {!isAuthSubmitting && <ArrowRight className="w-3.5 h-3.5" />}
+                  <span>{authMode === 'signin' ? 'Sign in' : 'Create account'}</span>
                 </button>
               </form>
+
+              <p className="text-center text-xs text-[#646B7A] pt-2">
+                {authMode === 'signin' ? (
+                  <>
+                    Don&apos;t have an account?{' '}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAuthMode('signup');
+                        setAuthError(null);
+                      }}
+                      className="font-medium text-[#0A0D14] hover:underline cursor-pointer"
+                    >
+                      Create one
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    Already have an account?{' '}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAuthMode('signin');
+                        setAuthError(null);
+                      }}
+                      className="font-medium text-[#0A0D14] hover:underline cursor-pointer"
+                    >
+                      Sign in
+                    </button>
+                  </>
+                )}
+              </p>
             </div>
           ) : (
             /* STATE 3: AUTHENTICATED -> WORKSPACE SELECTION OR CREATION */
             <div className="space-y-4">
               {/* Signed In User Banner */}
-              <div className="flex items-center justify-between pb-3 border-b border-[#E7EAF0] text-xs">
-                <div className="flex items-center space-x-2">
-                  <div className="w-7 h-7 rounded-full bg-[#E2EAFA] text-[#3659C9] font-bold flex items-center justify-center uppercase text-[11px]">
+              <div className="flex items-center justify-between pb-3 border-b border-[#E6E8EC] text-xs">
+                <div className="flex items-center space-x-2.5">
+                  <div className="w-7 h-7 rounded-full bg-[#F4F5F7] text-[#0A0D14] font-semibold flex items-center justify-center uppercase text-[11px]">
                     {currentUser?.email ? currentUser.email.charAt(0) : 'U'}
                   </div>
                   <div>
-                    <span className="font-semibold text-[#171B26] block truncate max-w-[200px]">
+                    <span className="font-medium text-[#0A0D14] block truncate max-w-[200px]">
                       {currentUser?.full_name || currentUser?.email}
                     </span>
-                    <span className="text-[10px] text-[#697386]">Niral Identity Active</span>
+                    <span className="text-[11px] text-[#646B7A]">{currentUser?.email}</span>
                   </div>
                 </div>
                 <div className="flex items-center space-x-2">
-                  {currentOrg && (
-                    <button
-                      type="button"
-                      onClick={handleBack}
-                      className="inline-flex items-center space-x-1 px-2.5 py-1 text-[11px] font-medium text-[#3659C9] bg-[#F0F4FE] hover:bg-[#E2EAFA] border border-[#C7D6F5] rounded-md transition-colors cursor-pointer"
-                      title={`Return to ${currentOrg.name}`}
-                    >
-                      <ChevronLeft className="w-3 h-3" />
-                      <span>Back to {currentOrg.name}</span>
-                    </button>
-                  )}
                   <button
                     type="button"
                     onClick={() => signOut()}
@@ -813,7 +748,7 @@ function OnboardingContent() {
 
               {/* STEP 2A: SELECT JOINED WORKSPACE */}
               {step === 'select' && (
-                <div className="bg-white rounded-2xl shadow-xl border border-[#E7EAF0] p-6 sm:p-8 animate-in fade-in zoom-in-95 duration-150 space-y-6">
+                <div className="bg-white rounded-lg shadow-sm border border-[#E7EAF0] p-6 sm:p-8 space-y-6">
                   <div>
                     <h1 className="text-xl font-bold text-[#171B26] tracking-tight">Select Workspace</h1>
                     <p className="text-xs text-[#697386] mt-1">
@@ -931,7 +866,7 @@ function OnboardingContent() {
 
                             <button
                               disabled={Boolean(selectingOrgId)}
-                              className="flex items-center space-x-1 px-3 py-1.5 rounded-lg bg-[#F7F8FA] group-hover:bg-[#3659C9] group-hover:text-white text-[#171B26] text-xs font-semibold transition-all disabled:opacity-50 flex-shrink-0"
+                              className="flex items-center space-x-1 px-3 py-1.5 rounded-lg bg-[#F7F8FA] group-hover:bg-[#0A0D14] group-hover:text-white text-[#171B26] text-xs font-semibold transition-all disabled:opacity-50 flex-shrink-0"
                             >
                               {selectingOrgId === item.organization.id ? (
                                 <>
@@ -1044,7 +979,7 @@ function OnboardingContent() {
                             <button
                               type="submit"
                               disabled={submittingAppReq}
-                              className="px-4 py-1.5 rounded-lg bg-[#3659C9] hover:bg-[#2B47A1] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                              className="px-4 py-1.5 rounded-lg bg-[#0A0D14] hover:bg-[#1E2433] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
                             >
                               {submittingAppReq ? 'Submitting...' : 'Request Access'}
                             </button>
@@ -1070,7 +1005,7 @@ function OnboardingContent() {
                                   </span>
                                 </div>
                                 <span
-                                  className={`px-2 py-0.5 rounded-full text-[11px] font-medium capitalize ${
+                                  className={`px-2 py-0.5 rounded-md text-[11px] font-medium capitalize ${
                                     r.status === 'approved'
                                       ? 'bg-emerald-50 text-emerald-700'
                                       : r.status === 'rejected'
@@ -1092,7 +1027,7 @@ function OnboardingContent() {
 
               {/* STEP 2B: CREATE NEW WORKSPACE */}
               {step === 'create' && (
-                <div className="bg-white rounded-2xl shadow-xl border border-[#E7EAF0] p-6 sm:p-8 animate-in fade-in zoom-in-95 duration-150 space-y-6">
+                <div className="bg-white rounded-lg shadow-sm border border-[#E7EAF0] p-6 sm:p-8 space-y-6">
                   <div className="flex items-center justify-between pb-3 border-b border-[#E7EAF0]">
                     <div>
                       <h2 className="text-xl font-bold text-[#171B26]">Create Organization</h2>
@@ -1257,7 +1192,7 @@ function OnboardingContent() {
                       <button
                         type="submit"
                         disabled={isSubmitting}
-                        className="px-5 py-2.5 text-xs font-semibold text-white bg-[#3659C9] hover:bg-[#2B47A1] rounded-lg shadow-xs transition-colors flex items-center space-x-1.5 disabled:opacity-50"
+                        className="px-5 py-2.5 text-xs font-semibold text-white bg-[#0A0D14] hover:bg-[#1E2433] rounded-lg shadow-xs transition-colors flex items-center space-x-1.5 disabled:opacity-50"
                       >
                         {isSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                         <span>{isSubmitting ? 'Creating Workspace...' : 'Create & Launch Workspace'}</span>
@@ -1360,7 +1295,7 @@ function OnboardingContent() {
               <button
                 type="submit"
                 disabled={isSendingInvite || !inviteEmail.trim()}
-                className="w-full py-2 px-4 rounded-xl bg-[#3659C9] hover:bg-[#2B47A1] text-white text-xs font-semibold transition-colors flex items-center justify-center space-x-1.5 disabled:opacity-50 cursor-pointer"
+                className="w-full py-2 px-4 rounded-xl bg-[#0A0D14] hover:bg-[#1E2433] text-white text-xs font-semibold transition-colors flex items-center justify-center space-x-1.5 disabled:opacity-50 cursor-pointer"
               >
                 {isSendingInvite ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <UserPlus className="w-3.5 h-3.5" />}
                 <span>Authorize & Generate Invite</span>

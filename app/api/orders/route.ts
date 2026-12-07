@@ -100,11 +100,12 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Query orders from Supabase using admin client to ensure reliable access
+    // Query orders strictly for targetOrgId from Supabase using admin client
     const adminClient = createAdminClient();
     const { data: orders, error: ordersError } = await adminClient
       .from('orders')
       .select('*')
+      .eq('organization_id', targetOrgId)
       .order('created_at', { ascending: false });
 
     if (ordersError) {
@@ -162,12 +163,34 @@ export async function PATCH(request: NextRequest) {
       );
     }
 
+    const adminClient = createAdminClient();
+    const { data: existingOrder, error: orderFetchErr } = await adminClient
+      .from('orders')
+      .select('id, organization_id')
+      .eq('id', id)
+      .maybeSingle();
+
+    if (orderFetchErr || !existingOrder) {
+      return NextResponse.json(
+        { success: false, error: 'Order not found' },
+        { status: 404, headers: corsHeaders() }
+      );
+    }
+
+    const targetOrgId = orgId || existingOrder.organization_id;
     const isUserSuperAdmin = isSuperAdmin(user);
-    if (!isUserSuperAdmin && orgId) {
+    if (!isUserSuperAdmin) {
+      if (!targetOrgId || existingOrder.organization_id !== targetOrgId) {
+        return NextResponse.json(
+          { success: false, error: 'Forbidden: Invalid organization scope.' },
+          { status: 403, headers: corsHeaders() }
+        );
+      }
+
       const { data: membership } = await supabase
         .from('organization_members')
         .select('role, status')
-        .eq('organization_id', orgId)
+        .eq('organization_id', targetOrgId)
         .eq('user_id', user.id)
         .eq('status', 'approved')
         .maybeSingle();
@@ -180,7 +203,6 @@ export async function PATCH(request: NextRequest) {
       }
     }
 
-    const adminClient = createAdminClient();
     const updates: Record<string, any> = {
       updated_at: new Date().toISOString(),
     };
@@ -200,6 +222,7 @@ export async function PATCH(request: NextRequest) {
       .from('orders')
       .update(updates)
       .eq('id', id)
+      .eq('organization_id', existingOrder.organization_id)
       .select('*')
       .single();
 
@@ -253,12 +276,34 @@ export async function DELETE(request: NextRequest) {
       );
     }
 
+    const adminClient = createAdminClient();
+    const { data: existingOrder, error: orderFetchErr } = await adminClient
+      .from('orders')
+      .select('id, organization_id')
+      .eq('id', id)
+      .maybeSingle();
+
+    if (orderFetchErr || !existingOrder) {
+      return NextResponse.json(
+        { success: false, error: 'Order not found' },
+        { status: 404, headers: corsHeaders() }
+      );
+    }
+
+    const targetOrgId = orgId || existingOrder.organization_id;
     const isUserSuperAdmin = isSuperAdmin(user);
-    if (!isUserSuperAdmin && orgId) {
+    if (!isUserSuperAdmin) {
+      if (!targetOrgId || existingOrder.organization_id !== targetOrgId) {
+        return NextResponse.json(
+          { success: false, error: 'Forbidden: Invalid organization scope.' },
+          { status: 403, headers: corsHeaders() }
+        );
+      }
+
       const { data: membership } = await supabase
         .from('organization_members')
         .select('role, status')
-        .eq('organization_id', orgId)
+        .eq('organization_id', targetOrgId)
         .eq('user_id', user.id)
         .eq('status', 'approved')
         .maybeSingle();
@@ -274,8 +319,11 @@ export async function DELETE(request: NextRequest) {
       }
     }
 
-    const adminClient = createAdminClient();
-    const { error: deleteErr } = await adminClient.from('orders').delete().eq('id', id);
+    const { error: deleteErr } = await adminClient
+      .from('orders')
+      .delete()
+      .eq('id', id)
+      .eq('organization_id', existingOrder.organization_id);
 
     if (deleteErr) {
       return NextResponse.json(

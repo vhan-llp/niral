@@ -27,6 +27,13 @@ import {
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { LogoUpload } from '../../components/ui/logo-upload';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '../../components/ui/select';
 import { toast } from '../../lib/stores/toast-store';
 
 export default function SettingsPage() {
@@ -272,7 +279,7 @@ export default function SettingsPage() {
 
   return (
     <AppShell>
-      <div className="max-w-4xl space-y-6">
+      <div className="space-y-5">
         {/* Header */}
         <div>
           <h1 className="text-xl font-semibold tracking-tight text-[#171B26]">Settings</h1>
@@ -439,7 +446,7 @@ export default function SettingsPage() {
                     <button
                       type="submit"
                       disabled={isSavingProfile}
-                      className="inline-flex items-center space-x-1.5 px-3.5 py-2 text-[13px] font-medium text-white bg-[#3659C9] hover:bg-[#2B47A1] rounded-md shadow-xs transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+                      className="inline-flex items-center space-x-1.5 px-3.5 py-2 text-[13px] font-medium text-white bg-[#0A0D14] hover:bg-[#1E2433] rounded-md shadow-xs transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
                     >
                       {isSavingProfile ? (
                         <>
@@ -603,18 +610,22 @@ export default function SettingsPage() {
 
                   <div>
                     <label className="block text-[12px] font-medium text-[#171B26] mb-1.5">Company Size</label>
-                    <select
+                    <Select
                       disabled={!canEditOrg}
                       value={companyData.company_size}
-                      onChange={(e) => setCompanyData({ ...companyData, company_size: e.target.value })}
-                      className="w-full text-[13px] rounded-md border border-[#E7EAF0] bg-white p-2.5 disabled:bg-[#F7F8FA] disabled:text-[#697386] focus:outline-none focus:border-[#3659C9] focus:ring-1 focus:ring-[#3659C9] transition-all"
+                      onValueChange={(val) => setCompanyData({ ...companyData, company_size: val })}
                     >
-                      <option value="1-10 employees">1-10 employees</option>
-                      <option value="10-50 employees">10-50 employees</option>
-                      <option value="50-200 employees">50-200 employees</option>
-                      <option value="200-1000 employees">200-1000 employees</option>
-                      <option value="1000+ employees">1000+ employees</option>
-                    </select>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="1-10 employees">1-10 employees</SelectItem>
+                        <SelectItem value="10-50 employees">10-50 employees</SelectItem>
+                        <SelectItem value="50-200 employees">50-200 employees</SelectItem>
+                        <SelectItem value="200-1000 employees">200-1000 employees</SelectItem>
+                        <SelectItem value="1000+ employees">1000+ employees</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
                 </div>
 
@@ -663,7 +674,7 @@ export default function SettingsPage() {
                       <button
                         type="submit"
                         disabled={isSubmittingCompany}
-                        className="inline-flex items-center space-x-1.5 px-3.5 py-2 text-[13px] font-medium text-white bg-[#3659C9] hover:bg-[#2B47A1] rounded-md shadow-xs transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+                        className="inline-flex items-center space-x-1.5 px-3.5 py-2 text-[13px] font-medium text-white bg-[#0A0D14] hover:bg-[#1E2433] rounded-md shadow-xs transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
                       >
                         {isSubmittingCompany ? (
                           <>

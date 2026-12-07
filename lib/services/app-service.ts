@@ -1,5 +1,34 @@
 import { createClient } from '../supabase/client';
 
+const appCache = new Map<string, { data: any; expiry: number }>();
+
+function getAppCached<T>(key: string): T | null {
+  const item = appCache.get(key);
+  if (!item) return null;
+  if (Date.now() > item.expiry) {
+    appCache.delete(key);
+    return null;
+  }
+  return item.data as T;
+}
+
+function setAppCached(key: string, data: any, ttlMs = 60000) {
+  appCache.set(key, { data, expiry: Date.now() + ttlMs });
+}
+
+export function invalidateAppCache() {
+  appCache.clear();
+}
+
+export function peekEnabledOrgIdsForApp(
+  appSlug: 'crm' | 'hrm',
+  orgIds: string[]
+): Set<string> | null {
+  if (orgIds.length === 0) return new Set();
+  const key = `enabled_orgs_${appSlug}_${[...orgIds].sort().join(',')}`;
+  return getAppCached<Set<string>>(key);
+}
+
 export interface NiralApp {
   id: string;
   slug: string;
@@ -30,6 +59,10 @@ export async function getAvailableAppsForMember(
   userId: string,
   isSuperAdmin = false
 ): Promise<NiralApp[]> {
+  const cacheKey = `member_apps_${organizationId}_${userId}_${isSuperAdmin}`;
+  const cached = getAppCached<NiralApp[]>(cacheKey);
+  if (cached) return cached;
+
   try {
     const supabase = createClient();
 
@@ -71,7 +104,9 @@ export async function getAvailableAppsForMember(
       .map((oa: any) => oa.apps as NiralApp)
       .sort((a: NiralApp, b: NiralApp) => a.sort_order - b.sort_order);
 
-    return apps.length > 0 ? apps : [DEFAULT_CRM_FALLBACK];
+    const result = apps.length > 0 ? apps : [DEFAULT_CRM_FALLBACK];
+    setAppCached(cacheKey, result);
+    return result;
   } catch {
     return [DEFAULT_CRM_FALLBACK];
   }
@@ -104,6 +139,10 @@ export async function getEnabledOrgIdsForApp(
   orgIds: string[]
 ): Promise<Set<string>> {
   if (orgIds.length === 0) return new Set();
+  const cacheKey = `enabled_orgs_${appSlug}_${[...orgIds].sort().join(',')}`;
+  const cached = getAppCached<Set<string>>(cacheKey);
+  if (cached) return cached;
+
   try {
     const supabase = createClient();
     const { data, error } = await supabase
@@ -114,7 +153,9 @@ export async function getEnabledOrgIdsForApp(
       .eq('apps.slug', appSlug);
 
     if (error || !data) return new Set();
-    return new Set(data.map((r: any) => r.organization_id));
+    const result = new Set<string>(data.map((r: any) => r.organization_id));
+    setAppCached(cacheKey, result);
+    return result;
   } catch {
     return new Set();
   }
@@ -133,6 +174,7 @@ export async function setOrgAppEnabled(
   appSlug: string,
   enabled: boolean
 ): Promise<void> {
+  invalidateAppCache();
   const supabase = createClient();
   const { data: appRow, error: appErr } = await supabase
     .from('apps')

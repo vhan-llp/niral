@@ -230,13 +230,20 @@ export const CRMService = {
     // Auto-claim any pending invitations for this user's email on login / check
     let cleanEmail: string | null = null;
     try {
-      const { data: userProfile } = await supabase
-        .from('profiles')
-        .select('email')
-        .eq('id', userId)
-        .maybeSingle();
+      const cachedProfile = getCached<UserProfile>('active_user');
+      let targetEmail = cachedProfile?.id === userId && cachedProfile.email
+        ? cachedProfile.email.toLowerCase().trim()
+        : null;
 
-      let targetEmail = userProfile?.email ? userProfile.email.toLowerCase().trim() : null;
+      if (!targetEmail) {
+        const { data: userProfile } = await supabase
+          .from('profiles')
+          .select('email')
+          .eq('id', userId)
+          .maybeSingle();
+        targetEmail = userProfile?.email ? userProfile.email.toLowerCase().trim() : null;
+      }
+
       if (!targetEmail) {
         const { data: authData } = await supabase.auth.getUser();
         if (authData?.user?.email) {

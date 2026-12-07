@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Calendar, CheckCircle2, Clock, Plus, Settings, XCircle, AlertCircle, Sparkles } from 'lucide-react';
+import { Calendar, CheckCircle2, Clock, Plus, Settings, XCircle, AlertCircle } from 'lucide-react';
 import { HrmShell } from '../../components/layout/hrm-shell';
 import { useWorkspace } from '../../components/providers/workspace-provider';
 import { createClient } from '../../lib/supabase/client';
@@ -15,6 +15,19 @@ import {
 } from '../../lib/types/hrm';
 import { toast } from '../../lib/stores/toast-store';
 import { hasPermission } from '../../lib/permissions';
+import { SlideOverDrawer } from '../../components/ui/drawer';
+import { PageHeader } from '../../components/ui/page-header';
+import { StatusBadge } from '../../components/ui/status-badge';
+import { Button } from '../../components/ui/button';
+import { Textarea } from '../../components/ui/textarea';
+import { EmptyState } from '../../components/ui/empty-state';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '../../components/ui/select';
 
 type RequestRow = HrmLeaveRequest & { member_name?: string; member_email?: string };
 
@@ -285,67 +298,62 @@ export default function HrmPage() {
 
   return (
     <HrmShell>
-      <div className="p-6 max-w-6xl mx-auto space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight">Leave & WFH Management</h1>
-            <p className="text-sm text-muted-foreground">
-              {currentOrg?.name} · Policy Year {currentYear}
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            {canReviewOthers && (
-              <Link
-                href="/hrm/team-requests"
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border bg-card text-sm font-medium hover:bg-muted"
+      <div className="space-y-6">
+        <PageHeader
+          title="Leave & WFH"
+          description={`${currentOrg?.name || 'Workspace'} · Policy Year ${currentYear}`}
+          actions={
+            <>
+              {canReviewOthers && (
+                <Link
+                  href="/hrm/team-requests"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-[#E7EAF0] bg-white hover:bg-[#F1F3F7] text-[#171B26] text-xs font-medium transition-colors"
+                >
+                  Team Requests &rarr;
+                </Link>
+              )}
+              {isAdmin && leaveTypes.length === 0 && !loading && (
+                <Link
+                  href="/hrm/settings"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-[#E7EAF0] bg-white hover:bg-[#F1F3F7] text-[#171B26] text-xs font-medium transition-colors"
+                >
+                  <Settings className="w-3.5 h-3.5" />
+                  Configure Policy
+                </Link>
+              )}
+              <Button
+                onClick={() => {
+                  setFormError(null);
+                  setShowForm((v) => !v);
+                }}
+                disabled={leaveTypes.length === 0}
               >
-                Team Requests →
-              </Link>
-            )}
-            {isAdmin && leaveTypes.length === 0 && !loading && (
-              <Link
-                href="/hrm/settings"
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border text-sm hover:bg-muted"
-              >
-                <Settings className="w-4 h-4" />
-                Configure Policy
-              </Link>
-            )}
-            <button
-              type="button"
-              onClick={() => {
-                setFormError(null);
-                setShowForm((v) => !v);
-              }}
-              disabled={leaveTypes.length === 0}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 disabled:opacity-50 cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              Apply Leave / WFH
-            </button>
-          </div>
-        </div>
+                <Plus className="w-3.5 h-3.5" />
+                <span>Apply Leave / WFH</span>
+              </Button>
+            </>
+          }
+        />
 
         {/* Active Policy & Overall Summary Bar */}
-        <div className="rounded-xl border border-border bg-card px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="rounded-lg border border-[#E7EAF0] bg-white px-4 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3 text-sm">
-            <span className="inline-flex items-center gap-2 font-medium">
-              <Sparkles className="w-4 h-4 text-primary" />
-              Your Leave &amp; WFH Balances ({currentYear})
+            <span className="font-semibold text-[#171B26]">
+              Leave &amp; WFH Balances ({currentYear})
             </span>
             {balances.length > 0 && (
-              <span className="text-xs text-muted-foreground">
-                Total Leaves Left: <strong className="text-foreground">{totalLeaveStats.left}d</strong>
-                {' · '}Taken: <strong className="text-foreground">{totalLeaveStats.used}d</strong>
+              <span className="text-xs text-[#697386]">
+                Left: <strong className="text-[#171B26]">{totalLeaveStats.left}d</strong>
+                {' · '}Taken: <strong className="text-[#171B26]">{totalLeaveStats.used}d</strong>
                 {totalLeaveStats.pending > 0 && (
                   <>
-                    {' · '}Pending: <strong className="text-amber-600">{totalLeaveStats.pending}d</strong>
+                    {' · '}Pending: <strong className="text-amber-700">{totalLeaveStats.pending}d</strong>
                   </>
                 )}
               </span>
             )}
           </div>
-          <span className="text-xs px-2.5 py-1 rounded-full bg-primary/10 text-primary font-medium">
+          <span className="text-xs text-[#697386]">
             {workPolicy?.name || 'Active Policy'}
             {policyRuleSummary ? ` · ${policyRuleSummary}` : ''}
           </span>
@@ -371,7 +379,7 @@ export default function HrmPage() {
               const pct = totalAccrued > 0 ? Math.min(100, (used / totalAccrued) * 100) : 0;
 
               return (
-                <div key={b.id} className="rounded-xl border border-border bg-card p-4 space-y-2">
+                <div key={b.id} className="rounded-lg border border-[#E7EAF0] bg-white p-4 space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <div className="text-xs font-medium text-muted-foreground uppercase truncate">
                       {b.leave_type?.code} · {b.leave_type?.name}
@@ -409,79 +417,76 @@ export default function HrmPage() {
           )}
         </div>
 
-        {/* Apply Form */}
-        {showForm && (
-          <form
-            onSubmit={handleSubmit}
-            className="rounded-xl border border-border bg-card p-5 space-y-4"
-          >
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-semibold">New Leave / WFH Request</h2>
-              <span className="text-xs text-muted-foreground">
-                Duration: <strong>{previewDays} working day(s)</strong>
-              </span>
-            </div>
-
+        {/* Apply Leave / WFH Slide-Over Drawer */}
+        <SlideOverDrawer
+          open={showForm}
+          onClose={() => setShowForm(false)}
+          title="New Leave / WFH Request"
+          subtitle={`Duration: ${previewDays} working day(s)`}
+        >
+          <form onSubmit={handleSubmit} className="space-y-4">
             {formError && (
-              <div className="flex items-start gap-2 rounded-lg border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-600">
+              <div className="flex items-start gap-2 rounded-md bg-red-50 px-3.5 py-2.5 text-xs text-red-700">
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>{formError}</span>
               </div>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="space-y-3">
               <div>
-                <label className="block text-xs font-medium mb-1">Leave Type</label>
-                <select
-                  value={leaveTypeId}
-                  onChange={(e) => setLeaveTypeId(e.target.value)}
-                  className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
-                  required
-                >
-                  {leaveTypes.map((lt) => (
-                    <option key={lt.id} value={lt.id}>
-                      {lt.name} ({lt.code})
-                    </option>
-                  ))}
-                </select>
+                <label className="block text-xs font-medium text-[#171B26] mb-1">Leave Type</label>
+                <Select value={leaveTypeId} onValueChange={setLeaveTypeId}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select leave type..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {leaveTypes.map((lt) => (
+                      <SelectItem key={lt.id} value={lt.id}>
+                        {lt.name} ({lt.code})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
-              <div>
-                <label className="block text-xs font-medium mb-1">Start Date</label>
-                <input
-                  type="date"
-                  value={startDate}
-                  onChange={(e) => {
-                    setStartDate(e.target.value);
-                    if (!endDate || endDate < e.target.value) setEndDate(e.target.value);
-                  }}
-                  className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
-                  required
-                />
-              </div>
-              {!isHalfDay && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium mb-1">End Date</label>
+                  <label className="block text-xs font-medium text-[#171B26] mb-1">Start Date</label>
                   <input
                     type="date"
-                    value={endDate}
-                    min={startDate}
-                    onChange={(e) => setEndDate(e.target.value)}
-                    className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
+                    value={startDate}
+                    onChange={(e) => {
+                      setStartDate(e.target.value);
+                      if (!endDate || endDate < e.target.value) setEndDate(e.target.value);
+                    }}
+                    className="w-full h-9 rounded-md border border-[#E7EAF0] bg-white px-3 text-sm focus:border-[#3659C9] focus:outline-none"
                     required
                   />
                 </div>
-              )}
+                {!isHalfDay && (
+                  <div>
+                    <label className="block text-xs font-medium text-[#171B26] mb-1">End Date</label>
+                    <input
+                      type="date"
+                      value={endDate}
+                      min={startDate}
+                      onChange={(e) => setEndDate(e.target.value)}
+                      className="w-full h-9 rounded-md border border-[#E7EAF0] bg-white px-3 text-sm focus:border-[#3659C9] focus:outline-none"
+                      required
+                    />
+                  </div>
+                )}
+              </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-3 text-sm">
-              <div className="inline-flex rounded-lg border border-border bg-background p-0.5">
+              <div className="inline-flex rounded-md border border-[#E7EAF0] bg-[#F7F8FA] p-0.5">
                 <button
                   type="button"
                   onClick={() => setIsHalfDay(false)}
-                  className={`px-3 py-1 rounded-md text-xs font-medium cursor-pointer transition-colors ${
+                  className={`px-3 py-1 rounded text-xs font-medium cursor-pointer transition-colors ${
                     !isHalfDay
-                      ? 'bg-primary text-primary-foreground'
-                      : 'text-muted-foreground hover:text-foreground'
+                      ? 'bg-white text-[#171B26] shadow-xs'
+                      : 'text-[#697386] hover:text-[#171B26]'
                   }`}
                 >
                   Full Day
@@ -490,10 +495,10 @@ export default function HrmPage() {
                   <button
                     type="button"
                     onClick={() => setIsHalfDay(true)}
-                    className={`px-3 py-1 rounded-md text-xs font-medium cursor-pointer transition-colors ${
+                    className={`px-3 py-1 rounded text-xs font-medium cursor-pointer transition-colors ${
                       isHalfDay
-                        ? 'bg-primary text-primary-foreground'
-                        : 'text-muted-foreground hover:text-foreground'
+                        ? 'bg-white text-[#171B26] shadow-xs'
+                        : 'text-[#697386] hover:text-[#171B26]'
                     }`}
                   >
                     Half Day (0.5)
@@ -501,18 +506,24 @@ export default function HrmPage() {
                 )}
               </div>
               {isHalfDay && (
-                <select
-                  value={halfDaySession}
-                  onChange={(e) =>
-                    setHalfDaySession(e.target.value as 'first_half' | 'second_half')
-                  }
-                  className="rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs"
-                >
-                  <option value="first_half">First Half</option>
-                  <option value="second_half">Second Half</option>
-                </select>
+                <div className="w-36">
+                  <Select
+                    value={halfDaySession}
+                    onValueChange={(val) =>
+                      setHalfDaySession(val as 'first_half' | 'second_half')
+                    }
+                  >
+                    <SelectTrigger className="h-8">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="first_half">First Half</SelectItem>
+                      <SelectItem value="second_half">Second Half</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
               )}
-              <label className="inline-flex items-center gap-2 text-xs font-medium cursor-pointer">
+              <label className="inline-flex items-center gap-2 text-xs font-medium text-[#171B26] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={isEmergency}
@@ -523,52 +534,51 @@ export default function HrmPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-medium mb-1">Reason</label>
-              <textarea
+              <label className="block text-xs font-medium text-[#171B26] mb-1">Reason</label>
+              <Textarea
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
-                rows={2}
-                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
+                rows={3}
                 placeholder="Reason for your reporting authority..."
               />
             </div>
 
-            <div className="flex justify-end gap-2">
+            <div className="flex justify-end gap-2 pt-2 border-t border-[#E7EAF0]">
               <button
                 type="button"
                 onClick={() => setShowForm(false)}
-                className="px-3 py-1.5 rounded-lg border border-border text-sm cursor-pointer"
+                className="px-3.5 py-2 rounded-md border border-[#E7EAF0] text-xs font-medium text-[#171B26] hover:bg-[#F1F3F7] cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={submitting}
-                className="px-4 py-1.5 rounded-lg bg-primary text-primary-foreground text-sm font-medium disabled:opacity-50 cursor-pointer"
+                className="px-4 py-2 rounded-md bg-[#0A0D14] hover:bg-[#1E2433] text-white text-xs font-medium disabled:opacity-50 cursor-pointer"
               >
                 {submitting ? 'Submitting...' : 'Submit Request'}
               </button>
             </div>
           </form>
-        )}
+        </SlideOverDrawer>
 
         {/* My Leave & WFH Requests */}
-        <div className="rounded-xl border border-border bg-card overflow-hidden">
-          <div className="px-5 py-3.5 border-b border-border flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2 font-medium text-sm">
-              <Calendar className="w-4 h-4 text-primary" />
+        <div className="rounded-lg border border-[#E7EAF0] bg-white overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-[#E7EAF0] flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2 font-semibold text-[#171B26] text-sm">
+              <Calendar className="w-4 h-4 text-[#3659C9]" />
               My Leave &amp; WFH Requests ({myRequests.length})
             </div>
-            <div className="flex flex-wrap gap-1.5 text-xs">
+            <div className="flex flex-wrap gap-1 bg-[#F1F3F7] p-1 rounded-md text-xs">
               {['all', 'pending', 'approved', 'rejected', 'cancelled'].map((s) => (
                 <button
                   key={s}
                   type="button"
                   onClick={() => setStatusFilter(s)}
-                  className={`px-2.5 py-1 rounded-md capitalize cursor-pointer ${
+                  className={`px-2.5 py-1 rounded capitalize cursor-pointer transition-colors ${
                     statusFilter === s
-                      ? 'bg-primary text-primary-foreground font-medium'
-                      : 'bg-muted text-muted-foreground hover:text-foreground'
+                      ? 'bg-white text-[#171B26] shadow-xs font-semibold'
+                      : 'text-[#697386] hover:text-[#171B26]'
                   }`}
                 >
                   {s}
@@ -578,57 +588,55 @@ export default function HrmPage() {
           </div>
 
           {loading ? (
-            <div className="p-6 text-sm text-muted-foreground">Loading your requests...</div>
+            <div className="p-6 text-xs text-[#697386]">Loading your requests...</div>
           ) : filteredMyRequests.length === 0 ? (
-            <div className="p-6 text-sm text-muted-foreground">
-              You have not submitted any {statusFilter === 'all' ? '' : statusFilter} leave or WFH requests yet.
-            </div>
+            <EmptyState
+              icon={Calendar}
+              title="No requests found"
+              description={`You have not submitted any ${statusFilter === 'all' ? '' : statusFilter + ' '}leave or WFH requests yet.`}
+            />
           ) : (
-            <div className="divide-y divide-border">
+            <div className="divide-y divide-[#E7EAF0]">
               {filteredMyRequests.map((req) => (
                 <div
                   key={req.id}
-                  className="px-5 py-3.5 flex flex-wrap items-center justify-between gap-4 text-sm"
+                  className="px-5 py-3.5 flex flex-wrap items-center justify-between gap-4 text-sm hover:bg-[#FAFBFD] transition-colors"
                 >
                   <div className="min-w-0 flex-1">
-                    <div className="font-medium flex flex-wrap items-center gap-2">
+                    <div className="font-medium text-[#171B26] flex flex-wrap items-center gap-2">
                       <span>
                         {req.leave_type?.name ?? 'Leave'} ({req.total_days}d)
                       </span>
-                      {req.is_emergency && (
-                        <span className="text-[11px] px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-600 font-medium">
-                          Emergency
-                        </span>
-                      )}
-                      {req.is_advance_credit && (
-                        <span className="text-[11px] px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-600 font-medium">
-                          Advance
-                        </span>
-                      )}
+                      {req.is_emergency && <StatusBadge variant="warning">Emergency</StatusBadge>}
+                      {req.is_advance_credit && <StatusBadge variant="info">Advance</StatusBadge>}
                     </div>
-                    <div className="text-xs text-muted-foreground mt-0.5">
+                    <div className="text-xs text-[#697386] mt-0.5">
                       {req.start_date} → {req.end_date}
                       {req.is_half_day ? ` (${req.half_day_session?.replace('_', ' ')})` : ''}
                       {req.reason ? ` · ${req.reason}` : ''}
                     </div>
                     {req.review_note && (
-                      <div className="text-[11px] text-muted-foreground mt-1 italic">
+                      <div className="text-[11px] text-[#697386] mt-1 italic">
                         Note: {req.review_note}
                       </div>
                     )}
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-muted capitalize">
-                      {req.status === 'pending' && <Clock className="w-3 h-3" />}
-                      {req.status === 'approved' && (
-                        <CheckCircle2 className="w-3 h-3 text-green-600" />
-                      )}
-                      {req.status === 'rejected' && (
-                        <XCircle className="w-3 h-3 text-red-600" />
-                      )}
+                    <StatusBadge
+                      variant={
+                        req.status === 'approved'
+                          ? 'success'
+                          : req.status === 'rejected'
+                          ? 'danger'
+                          : req.status === 'pending'
+                          ? 'warning'
+                          : 'neutral'
+                      }
+                      className="capitalize"
+                    >
                       {req.status}
-                    </span>
+                    </StatusBadge>
 
                     {(req.status === 'pending' || req.status === 'approved') && (
                       <button

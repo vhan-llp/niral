@@ -70,7 +70,7 @@ export function MultiOrgBanner({ moduleName = 'CRM records', className = '' }: M
             onClick={selectAllOrgs}
             className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
               isAllOrgsSelected
-                ? 'bg-[#3659C9] text-white shadow-[0_1px_2px_rgba(54,89,201,0.2)]'
+                ? 'bg-[#0A0D14] text-white shadow-[0_1px_2px_rgba(54,89,201,0.2)]'
                 : 'bg-white hover:bg-[#F1F3F7] text-[#171B26] border border-[#E7EAF0]'
             }`}
           >
@@ -83,7 +83,7 @@ export function MultiOrgBanner({ moduleName = 'CRM records', className = '' }: M
               onClick={selectCurrentOrgOnly}
               className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
                 isOnlyCurrent
-                  ? 'bg-[#3659C9] text-white shadow-[0_1px_2px_rgba(54,89,201,0.2)]'
+                  ? 'bg-[#0A0D14] text-white shadow-[0_1px_2px_rgba(54,89,201,0.2)]'
                   : 'bg-white hover:bg-[#F1F3F7] text-[#171B26] border border-[#E7EAF0]'
               }`}
             >

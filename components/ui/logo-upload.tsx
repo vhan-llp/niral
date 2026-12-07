@@ -183,7 +183,7 @@ export function LogoUpload({ value, onChange, disabled = false, label = 'Organiz
             type="button"
             onClick={handleApplyUrl}
             disabled={disabled || !urlInput.trim()}
-            className="px-3 py-2 text-[13px] font-medium text-white bg-[#3659C9] hover:bg-[#2B47A1] rounded-md transition-colors disabled:opacity-50"
+            className="px-3 py-2 text-[13px] font-medium text-white bg-[#0A0D14] hover:bg-[#1E2433] rounded-md transition-colors disabled:opacity-50"
           >
             Apply
           </button>

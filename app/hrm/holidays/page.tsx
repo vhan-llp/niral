@@ -7,6 +7,18 @@ import { useWorkspace } from '../../../components/providers/workspace-provider';
 import { createClient } from '../../../lib/supabase/client';
 import { toast } from '../../../lib/stores/toast-store';
 import { hasPermission } from '../../../lib/permissions';
+import { PageHeader } from '../../../components/ui/page-header';
+import { Button } from '../../../components/ui/button';
+import { Input } from '../../../components/ui/input';
+import { StatusBadge } from '../../../components/ui/status-badge';
+import { EmptyState } from '../../../components/ui/empty-state';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '../../../components/ui/select';
 
 interface HolidayRow {
   id: string;
@@ -90,54 +102,53 @@ export default function HrmHolidaysPage() {
 
   return (
     <HrmShell>
-      <div className="p-6 max-w-4xl mx-auto space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight">Public Holidays</h1>
-            <p className="text-sm text-muted-foreground">
-              {holidays.length} holiday(s) configured for {year}
-            </p>
-          </div>
-          <select
-            value={year}
-            onChange={(e) => setYear(Number(e.target.value))}
-            className="rounded-lg border border-border bg-card px-3 py-1.5 text-sm"
-          >
-            {[year - 1, year, year + 1].map((y) => (
-              <option key={y} value={y}>
-                {y}
-              </option>
-            ))}
-          </select>
-        </div>
+      <div className="space-y-6">
+        <PageHeader
+          title="Public Holidays"
+          description={`${holidays.length} holiday(s) configured for ${year}`}
+          actions={
+            <div className="w-28">
+              <Select value={String(year)} onValueChange={(v) => setYear(Number(v))}>
+                <SelectTrigger className="h-8">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {[year - 1, year, year + 1].map((y) => (
+                    <SelectItem key={y} value={String(y)}>
+                      {y}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          }
+        />
 
         {isAdmin && (
           <form
             onSubmit={handleAdd}
-            className="rounded-xl border border-border bg-card p-4 flex flex-wrap items-end gap-3"
+            className="rounded-lg border border-[#E7EAF0] bg-white p-4 flex flex-wrap items-end gap-3"
           >
             <div className="flex-1 min-w-[180px]">
-              <label className="block text-xs font-medium mb-1">Holiday Name</label>
-              <input
+              <label className="block text-xs font-medium text-[#171B26] mb-1">Holiday Name</label>
+              <Input
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. Republic Day"
-                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
                 required
               />
             </div>
             <div>
-              <label className="block text-xs font-medium mb-1">Date</label>
-              <input
+              <label className="block text-xs font-medium text-[#171B26] mb-1">Date</label>
+              <Input
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="rounded-lg border border-border bg-background px-3 py-2 text-sm"
                 required
               />
             </div>
-            <label className="inline-flex items-center gap-2 text-sm pb-2">
+            <label className="inline-flex items-center gap-2 text-xs font-medium text-[#171B26] pb-2">
               <input
                 type="checkbox"
                 checked={isOptional}
@@ -145,48 +156,45 @@ export default function HrmHolidaysPage() {
               />
               Optional
             </label>
-            <button
-              type="submit"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium"
-            >
-              <Plus className="w-4 h-4" />
-              Add Holiday
-            </button>
+            <Button type="submit">
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add Holiday</span>
+            </Button>
           </form>
         )}
 
-        <div className="rounded-xl border border-border bg-card overflow-hidden">
-          <div className="px-5 py-3.5 border-b border-border flex items-center gap-2 font-medium text-sm">
-            <CalendarDays className="w-4 h-4 text-primary" />
+        <div className="rounded-lg border border-[#E7EAF0] bg-white overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-[#E7EAF0] flex items-center gap-2 font-semibold text-[#171B26] text-sm">
+            <CalendarDays className="w-4 h-4 text-[#3659C9]" />
             Holiday Calendar ({year})
           </div>
           {loading ? (
-            <div className="p-6 text-sm text-muted-foreground">Loading holidays...</div>
+            <div className="p-6 text-xs text-[#697386]">Loading holidays...</div>
           ) : holidays.length === 0 ? (
-            <div className="p-6 text-sm text-muted-foreground">
-              No holidays configured for {year}.
-            </div>
+            <EmptyState
+              icon={CalendarDays}
+              title={`No holidays for ${year}`}
+              description="Add public or optional holidays above to exclude them from leave day counts."
+            />
           ) : (
-            <div className="divide-y divide-border">
+            <div className="divide-y divide-[#E7EAF0]">
               {holidays.map((h) => (
                 <div
                   key={h.id}
-                  className="px-5 py-3 flex items-center justify-between text-sm"
+                  className="px-5 py-3 flex items-center justify-between text-sm hover:bg-[#FAFBFD] transition-colors"
                 >
                   <div>
-                    <span className="font-medium">{h.name}</span>
-                    {h.is_optional && (
-                      <span className="ml-2 text-xs px-1.5 py-0.5 rounded bg-muted text-muted-foreground">
-                        Optional
-                      </span>
-                    )}
-                    <div className="text-xs text-muted-foreground">{h.holiday_date}</div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-medium text-[#171B26]">{h.name}</span>
+                      {h.is_optional && <StatusBadge variant="neutral">Optional</StatusBadge>}
+                    </div>
+                    <div className="text-xs text-[#697386] mt-0.5">{h.holiday_date}</div>
                   </div>
                   {isAdmin && (
                     <button
                       type="button"
                       onClick={() => handleDelete(h.id)}
-                      className="p-1.5 rounded-md text-muted-foreground hover:text-red-600 hover:bg-muted"
+                      className="p-1.5 rounded-md text-[#697386] hover:text-[#B91C1C] hover:bg-red-50 transition-colors"
                       title="Delete holiday"
                     >
                       <Trash2 className="w-4 h-4" />

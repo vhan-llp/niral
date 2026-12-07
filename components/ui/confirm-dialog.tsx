@@ -101,7 +101,7 @@ export function ConfirmDialog({
             className={`inline-flex items-center justify-center space-x-1.5 px-3.5 py-1.5 text-[12px] font-medium text-white rounded-md shadow-[0_1px_2px_rgba(0,0,0,0.1)] transition-colors disabled:opacity-60 disabled:cursor-not-allowed ${
               variant === 'danger'
                 ? 'bg-[#B91C1C] hover:bg-[#991B1B]'
-                : 'bg-[#3659C9] hover:bg-[#2B47A1]'
+                : 'bg-[#0A0D14] hover:bg-[#1E2433]'
             }`}
           >
             {loading ? (

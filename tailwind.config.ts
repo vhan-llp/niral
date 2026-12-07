@@ -14,15 +14,22 @@ const config: Config = {
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
         app: {
-          bg: "#F7F8FA",
+          bg: "#FAFAFA",
           surface: "#FFFFFF",
-          text: "#171B26",
-          muted: "#697386",
-          border: "#E7EAF0",
-          hover: "#F1F3F7",
-          sidebar: "#F2F4F7",
-          accent: "#3659C9",
-          accentHover: "#2B47A1",
+          text: "#0A0D14",
+          muted: "#646B7A",
+          border: "#E6E8EC",
+          hover: "#F4F5F7",
+          sidebar: "#F4F5F7",
+          accent: "#0A0D14",
+          accentHover: "#1E2433",
+        },
+        niral: {
+          ink: "#0A0D14",
+          rail: "#F4F5F7",
+          cobalt: "#1246A8",
+          teal: "#0D9488",
+          amber: "#D97706",
         },
         card: {
           DEFAULT: "hsl(var(--card))",
@@ -55,8 +62,14 @@ const config: Config = {
         ring: "hsl(var(--ring))",
       },
       fontFamily: {
-        sans: ["'Inter'", "-apple-system", "BlinkMacSystemFont", "'Segoe UI'", "Roboto", "sans-serif"],
-        brand: ["'Inter'", "sans-serif"],
+        sans: ["var(--font-inter)", "'Inter'", "-apple-system", "BlinkMacSystemFont", "'Segoe UI'", "Roboto", "sans-serif"],
+        brand: ["var(--font-jakarta)", "'Plus Jakarta Sans'", "'Inter'", "sans-serif"],
+      },
+      boxShadow: {
+        xs: "0 1px 2px 0 rgb(0 0 0 / 0.05)",
+      },
+      backdropBlur: {
+        xs: "2px",
       },
       borderRadius: {
         lg: "0.5rem",

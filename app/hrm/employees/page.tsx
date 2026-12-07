@@ -1,12 +1,23 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { Users, Edit2, Sparkles } from 'lucide-react';
+import { Users, Edit2, RefreshCw } from 'lucide-react';
 import { HrmShell, HrmAccessRestricted } from '../../../components/layout/hrm-shell';
 import { useWorkspace } from '../../../components/providers/workspace-provider';
 import { createClient } from '../../../lib/supabase/client';
 import { toast } from '../../../lib/stores/toast-store';
 import { hasPermission, canAccessHrmManagement } from '../../../lib/permissions';
+import { PageHeader } from '../../../components/ui/page-header';
+import { Button } from '../../../components/ui/button';
+import { Input } from '../../../components/ui/input';
+import { SlideOverDrawer } from '../../../components/ui/drawer';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '../../../components/ui/select';
 
 interface EmployeeRow {
   memberId: string;
@@ -87,7 +98,7 @@ export default function HrmEmployeesPage() {
     } finally {
       setLoading(false);
     }
-  }, [currentOrg?.id]);
+  }, [currentOrg?.id, canView]);
 
   useEffect(() => {
     loadEmployees();
@@ -204,140 +215,137 @@ export default function HrmEmployeesPage() {
       {!canView ? (
         <HrmAccessRestricted description="Employee profiles and biometric mappings are only accessible to Owners, Admins, HR, and Managers." />
       ) : (
-      <div className="p-6 max-w-6xl mx-auto space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight">Employees & Biometric IDs</h1>
-            <p className="text-sm text-muted-foreground">
-              Map Bio Park B100 user IDs, reporting managers, and joining dates
-            </p>
-          </div>
-          {isAdmin && (
-            <button
-              type="button"
-              onClick={handleInitializeBalances}
-              disabled={initializing || employees.length === 0}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 disabled:opacity-50"
-            >
-              <Sparkles className="w-4 h-4" />
-              {initializing ? 'Calculating...' : 'Sync Year-to-Date Leave Balances'}
-            </button>
-          )}
-        </div>
+      <div className="space-y-5">
+        <PageHeader
+          title="Employees & Biometric IDs"
+          description="Map Bio Park B100 user IDs, reporting managers, and joining dates"
+          actions={
+            isAdmin ? (
+              <Button
+                onClick={handleInitializeBalances}
+                disabled={initializing || employees.length === 0}
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${initializing ? 'animate-spin' : ''}`} />
+                <span>{initializing ? 'Calculating...' : 'Sync Year-to-Date Leave Balances'}</span>
+              </Button>
+            ) : null
+          }
+        />
 
-        {editing && (
-          <form
-            onSubmit={handleSaveProfile}
-            className="rounded-xl border border-border bg-card p-5 space-y-4"
-          >
-            <h2 className="text-base font-semibold">Edit HRM Profile: {editing.fullName}</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <SlideOverDrawer
+          open={Boolean(editing)}
+          onClose={() => setEditing(null)}
+          title={editing ? `Edit Profile: ${editing.fullName}` : ''}
+          subtitle={editing?.email}
+        >
+          {editing && (
+            <form onSubmit={handleSaveProfile} className="space-y-4">
               <div>
-                <label className="block text-xs font-medium mb-1">Biometric User ID (B100)</label>
-                <input
+                <label className="block text-xs font-medium text-[#171B26] mb-1">Biometric User ID (B100)</label>
+                <Input
                   type="text"
                   value={editing.biometricUserId}
                   onChange={(e) => setEditing({ ...editing, biometricUserId: e.target.value })}
                   placeholder="e.g. 101"
-                  className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium mb-1">Joining Date</label>
-                <input
+                <label className="block text-xs font-medium text-[#171B26] mb-1">Joining Date</label>
+                <Input
                   type="date"
                   value={editing.joiningDate}
                   onChange={(e) => setEditing({ ...editing, joiningDate: e.target.value })}
-                  className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium mb-1">Reporting Manager</label>
-                <select
-                  value={editing.reportingManagerId}
-                  onChange={(e) => setEditing({ ...editing, reportingManagerId: e.target.value })}
-                  className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
+                <label className="block text-xs font-medium text-[#171B26] mb-1">Reporting Manager</label>
+                <Select
+                  value={editing.reportingManagerId || '__none__'}
+                  onValueChange={(val) =>
+                    setEditing({ ...editing, reportingManagerId: val === '__none__' ? '' : val })
+                  }
                 >
-                  <option value="">None</option>
-                  {employees
-                    .filter((e) => e.memberId !== editing.memberId)
-                    .map((e) => (
-                      <option key={e.memberId} value={e.memberId}>
-                        {e.fullName}
-                      </option>
-                    ))}
-                </select>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__none__">None</SelectItem>
+                    {employees
+                      .filter((e) => e.memberId !== editing.memberId)
+                      .map((e) => (
+                        <SelectItem key={e.memberId} value={e.memberId}>
+                          {e.fullName}
+                        </SelectItem>
+                      ))}
+                  </SelectContent>
+                </Select>
               </div>
               <div>
-                <label className="block text-xs font-medium mb-1">Department</label>
-                <input
+                <label className="block text-xs font-medium text-[#171B26] mb-1">Department</label>
+                <Input
                   type="text"
                   value={editing.department}
                   onChange={(e) => setEditing({ ...editing, department: e.target.value })}
                   placeholder="e.g. Engineering"
-                  className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium mb-1">Designation</label>
-                <input
+                <label className="block text-xs font-medium text-[#171B26] mb-1">Designation</label>
+                <Input
                   type="text"
                   value={editing.designation}
                   onChange={(e) => setEditing({ ...editing, designation: e.target.value })}
                   placeholder="e.g. Software Engineer"
-                  className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium mb-1">Gender</label>
-                <select
-                  value={editing.gender}
-                  onChange={(e) => setEditing({ ...editing, gender: e.target.value })}
-                  className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
+                <label className="block text-xs font-medium text-[#171B26] mb-1">Gender</label>
+                <Select
+                  value={editing.gender || '__unset__'}
+                  onValueChange={(val) =>
+                    setEditing({ ...editing, gender: val === '__unset__' ? '' : val })
+                  }
                 >
-                  <option value="">Select...</option>
-                  <option value="male">Male</option>
-                  <option value="female">Female</option>
-                  <option value="other">Other</option>
-                </select>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__unset__">Select...</SelectItem>
+                    <SelectItem value="male">Male</SelectItem>
+                    <SelectItem value="female">Female</SelectItem>
+                    <SelectItem value="other">Other</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
-            </div>
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setEditing(null)}
-                className="px-3 py-1.5 rounded-lg border border-border text-sm"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={saving}
-                className="px-4 py-1.5 rounded-lg bg-primary text-primary-foreground text-sm font-medium"
-              >
-                {saving ? 'Saving...' : 'Save Profile'}
-              </button>
-            </div>
-          </form>
-        )}
+              <div className="flex justify-end gap-2 pt-3 border-t border-[#E7EAF0]">
+                <Button variant="outline" onClick={() => setEditing(null)}>
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={saving}>
+                  {saving ? 'Saving...' : 'Save Profile'}
+                </Button>
+              </div>
+            </form>
+          )}
+        </SlideOverDrawer>
 
-        <div className="rounded-xl border border-border bg-card overflow-hidden">
-          <div className="px-5 py-3.5 border-b border-border flex items-center gap-2 font-medium text-sm">
-            <Users className="w-4 h-4 text-primary" />
+        <div className="rounded-lg border border-[#E7EAF0] bg-white overflow-hidden">
+          <div className="px-4 py-3 border-b border-[#E7EAF0] flex items-center gap-2 font-semibold text-[#171B26] text-sm">
+            <Users className="w-4 h-4 text-[#3659C9]" />
             Organization Employees ({employees.length})
           </div>
           {loading ? (
-            <div className="p-6 text-sm text-muted-foreground">Loading employees...</div>
+            <div className="p-6 text-xs text-[#697386]">Loading employees...</div>
           ) : (
-            <div className="divide-y divide-border">
+            <div className="divide-y divide-[#E7EAF0]">
               {employees.map((emp) => (
                 <div
                   key={emp.memberId}
-                  className="px-5 py-3.5 flex flex-wrap items-center justify-between gap-4 text-sm"
+                  className="px-4 py-3 flex flex-wrap items-center justify-between gap-4 text-sm hover:bg-[#FAFBFD] transition-colors"
                 >
                   <div>
-                    <div className="font-medium">{emp.fullName}</div>
-                    <div className="text-xs text-muted-foreground">
+                    <div className="font-medium text-[#171B26]">{emp.fullName}</div>
+                    <div className="text-xs text-[#697386]">
                       {emp.email}
                       {emp.designation ? ` · ${emp.designation}` : ''}
                       {emp.department ? ` (${emp.department})` : ''}
@@ -346,14 +354,10 @@ export default function HrmEmployeesPage() {
                     </div>
                   </div>
                   {isAdmin && (
-                    <button
-                      type="button"
-                      onClick={() => setEditing(emp)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border text-xs hover:bg-muted"
-                    >
+                    <Button variant="outline" size="sm" onClick={() => setEditing(emp)}>
                       <Edit2 className="w-3.5 h-3.5" />
-                      Edit HRM Info
-                    </button>
+                      <span>Edit Info</span>
+                    </Button>
                   )}
                 </div>
               ))}

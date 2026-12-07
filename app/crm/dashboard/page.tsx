@@ -6,6 +6,8 @@ import { useWorkspace } from '../../../components/providers/workspace-provider';
 import { CRMService, DashboardMetrics, DashboardRecentRegistration, parseNumericValue } from '../../../lib/services/crm-service';
 import { isBharatPlay } from '../../../lib/permissions';
 import { Skeleton } from '../../../components/ui/skeleton';
+import { PageHeader } from '../../../components/ui/page-header';
+import { StatCard } from '../../../components/ui/stat-card';
 import {
   Users2,
   Target,
@@ -87,155 +89,94 @@ export default function DashboardPage() {
     <AppShell>
       <div className="space-y-6">
         {/* Top Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <div className="flex items-center space-x-2">
-              <h1 className="text-2xl font-semibold tracking-tight text-[#171B26]">Dashboard</h1>
-              {isSuper && isMultiOrgActive ? (
-                <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-[#F0F4FE] text-[#3659C9] border border-[#C7D6F5]">
-                  {isAllOrgsSelected ? `All ${memberships.length} Organizations` : `${effectiveOrgIds.length} Organizations`}
-                </span>
-              ) : currentOrg?.name ? (
-                <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-[#F0F4FE] text-[#3659C9] border border-[#C7D6F5]">
-                  {currentOrg.name}
-                </span>
-              ) : null}
-            </div>
-            <p className="text-[13px] text-[#697386] mt-0.5">
-              {isSuper && isMultiOrgActive
-                ? `Unified overview and pipeline metrics across ${isAllOrgsSelected ? 'all organizations' : `${effectiveOrgIds.length} selected organizations`}.`
-                : currentOrg?.name
-                ? `Overview and pipeline metrics for ${currentOrg.name}.`
-                : 'Overview and pipeline metrics.'}
-            </p>
-          </div>
-          <div className="flex items-center space-x-2 sm:space-x-2.5">
-            <Link
-              href="/crm/contacts?new=true"
-              className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-md border border-[#E7EAF0] bg-white hover:bg-[#F1F3F7] text-[#171B26] text-[13px] font-medium shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-colors"
-            >
-              <Plus className="w-3.5 h-3.5 text-[#697386]" />
-              <span>Add Contact</span>
-            </Link>
-            <Link
-              href="/crm/deals?new=true"
-              className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-md bg-[#3659C9] hover:bg-[#2B47A1] text-white text-[13px] font-medium shadow-[0_1px_2px_rgba(54,89,201,0.2)] transition-colors"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>New Deal</span>
-            </Link>
-          </div>
-        </div>
+        <PageHeader
+          title="Dashboard"
+          description={
+            isSuper && isMultiOrgActive
+              ? `Overview across ${isAllOrgsSelected ? `all ${memberships.length} organizations` : `${effectiveOrgIds.length} selected organizations`}.`
+              : currentOrg?.name
+              ? `Overview and pipeline metrics for ${currentOrg.name}.`
+              : 'Overview and pipeline metrics.'
+          }
+          actions={
+            <>
+              <Link
+                href="/crm/contacts?new=true"
+                className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-md border border-[#E7EAF0] bg-white hover:bg-[#F1F3F7] text-[#171B26] text-[13px] font-medium transition-colors"
+              >
+                <Plus className="w-3.5 h-3.5 text-[#697386]" />
+                <span>Add Contact</span>
+              </Link>
+              <Link
+                href="/crm/deals?new=true"
+                className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-md bg-[#0A0D14] hover:bg-[#1E2433] text-white text-[13px] font-medium transition-colors"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>New Deal</span>
+              </Link>
+            </>
+          }
+        />
 
         {/* Metrics Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-          {/* Total Contacts */}
-          <Link
+          <StatCard
+            label="Total Contacts"
+            value={metrics?.totalContacts || 0}
+            loading={isDashboardLoading}
             href="/crm/contacts"
-            className="group bg-white p-4 sm:p-5 rounded-xl border border-blue-100 shadow-xs hover:border-blue-300 transition-all block"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Total Contacts</span>
-              <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 border border-blue-200/70 flex items-center justify-center transition-colors">
-                <Users2 className="w-4 h-4" />
-              </div>
-            </div>
-            {isDashboardLoading ? (
-              <Skeleton className="h-8 w-24 my-2" />
-            ) : (
-              <p className="text-2xl sm:text-[26px] font-bold text-slate-900 mt-2 tracking-tight tabular-nums">
-                {metrics?.totalContacts || 0}
-              </p>
-            )}
-            <div className="flex items-center justify-between text-xs text-slate-500 mt-2">
-              <span>Active directory</span>
-              <span className="text-primary-600 font-semibold group-hover:translate-x-0.5 transition-transform flex items-center">
-                View &rarr;
-              </span>
-            </div>
-          </Link>
-
-          {/* Total Leads & Conversion */}
-          <Link
+            subtext={
+              <>
+                <span>Active directory</span>
+                <span className="text-[#3659C9] font-medium group-hover:translate-x-0.5 transition-transform">
+                  View &rarr;
+                </span>
+              </>
+            }
+          />
+          <StatCard
+            label="Active Leads"
+            value={metrics?.totalLeads || 0}
+            loading={isDashboardLoading}
             href="/crm/leads"
-            className="group bg-white p-4 sm:p-5 rounded-xl border border-purple-100 shadow-xs hover:border-purple-300 transition-all block"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Active Leads</span>
-              <div className="w-8 h-8 rounded-lg bg-purple-50 text-purple-600 border border-purple-200/70 flex items-center justify-center transition-colors">
-                <Target className="w-4 h-4" />
-              </div>
-            </div>
-            {isDashboardLoading ? (
-              <Skeleton className="h-8 w-24 my-2" />
-            ) : (
-              <p className="text-2xl sm:text-[26px] font-bold text-slate-900 mt-2 tracking-tight tabular-nums">
-                {metrics?.totalLeads || 0}
-              </p>
-            )}
-            <div className="flex items-center justify-between text-xs text-slate-500 mt-2">
-              <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 font-semibold text-[11px] border border-purple-200">
-                {metrics?.leadConversionRate || 0}% converted
-              </span>
-              <span className="text-primary-600 font-semibold group-hover:translate-x-0.5 transition-transform flex items-center">
-                Manage &rarr;
-              </span>
-            </div>
-          </Link>
-
-          {/* Pipeline Revenue */}
-          <Link
+            subtext={
+              <>
+                <span>{metrics?.leadConversionRate || 0}% converted</span>
+                <span className="text-[#3659C9] font-medium group-hover:translate-x-0.5 transition-transform">
+                  Manage &rarr;
+                </span>
+              </>
+            }
+          />
+          <StatCard
+            label="Open Pipeline"
+            value={formatCurrency(metrics?.pipelineRevenue || 0)}
+            loading={isDashboardLoading}
             href="/crm/deals"
-            className="group bg-white p-4 sm:p-5 rounded-xl border border-amber-100 shadow-xs hover:border-amber-300 transition-all block"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Open Pipeline</span>
-              <div className="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 border border-amber-200/70 flex items-center justify-center transition-colors">
-                <BarChart3 className="w-4 h-4" />
-              </div>
-            </div>
-            {isDashboardLoading ? (
-              <Skeleton className="h-8 w-32 my-2" />
-            ) : (
-              <p className="text-2xl sm:text-[26px] font-bold text-slate-900 mt-2 tracking-tight tabular-nums">
-                {formatCurrency(metrics?.pipelineRevenue || 0)}
-              </p>
-            )}
-            <div className="flex items-center justify-between text-xs text-slate-500 mt-2">
-              <span className="text-slate-700 font-medium">{metrics?.openDeals || 0} in progress</span>
-              <span className="text-primary-600 font-semibold group-hover:translate-x-0.5 transition-transform flex items-center">
-                Pipeline &rarr;
-              </span>
-            </div>
-          </Link>
-
-          {/* Won Revenue */}
-          <Link
+            subtext={
+              <>
+                <span>{metrics?.openDeals || 0} in progress</span>
+                <span className="text-[#3659C9] font-medium group-hover:translate-x-0.5 transition-transform">
+                  Pipeline &rarr;
+                </span>
+              </>
+            }
+          />
+          <StatCard
+            label="Won Revenue"
+            value={formatCurrency(metrics?.wonRevenue || 0)}
+            loading={isDashboardLoading}
             href="/crm/deals"
-            className="group bg-white p-4 sm:p-5 rounded-xl border border-emerald-100 shadow-xs hover:border-emerald-300 transition-all block"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Won Revenue</span>
-              <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-200/70 flex items-center justify-center transition-colors">
-                <DollarSign className="w-4 h-4" />
-              </div>
-            </div>
-            {isDashboardLoading ? (
-              <Skeleton className="h-8 w-32 my-2" />
-            ) : (
-              <p className="text-2xl sm:text-[26px] font-bold text-emerald-600 mt-2 tracking-tight tabular-nums">
-                {formatCurrency(metrics?.wonRevenue || 0)}
-              </p>
-            )}
-            <div className="flex items-center justify-between text-xs text-slate-500 mt-2">
-              <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-semibold text-[11px] border border-emerald-200">
-                {metrics?.closedDeals || 0} deals won
-              </span>
-              <span className="text-primary-600 font-semibold group-hover:translate-x-0.5 transition-transform flex items-center">
-                Review &rarr;
-              </span>
-            </div>
-          </Link>
+            valueClassName="text-emerald-700"
+            subtext={
+              <>
+                <span>{metrics?.closedDeals || 0} deals won</span>
+                <span className="text-[#3659C9] font-medium group-hover:translate-x-0.5 transition-transform">
+                  Review &rarr;
+                </span>
+              </>
+            }
+          />
         </div>
 
         {/* Two-Column CRM Snapshot */}

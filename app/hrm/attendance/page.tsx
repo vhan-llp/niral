@@ -8,6 +8,9 @@ import { useWorkspace } from '../../../components/providers/workspace-provider';
 import { createClient } from '../../../lib/supabase/client';
 import { toast } from '../../../lib/stores/toast-store';
 import { canAccessHrmManagement } from '../../../lib/permissions';
+import { PageHeader } from '../../../components/ui/page-header';
+import { Button } from '../../../components/ui/button';
+import { Input } from '../../../components/ui/input';
 
 interface AttendanceLog {
   id: string;
@@ -81,7 +84,7 @@ export default function HrmAttendancePage() {
     } finally {
       setLoading(false);
     }
-  }, [currentOrg?.id, selectedDate]);
+  }, [currentOrg?.id, selectedDate, canView]);
 
   useEffect(() => {
     loadAttendance();
@@ -141,34 +144,28 @@ export default function HrmAttendancePage() {
       {!canView ? (
         <HrmAccessRestricted description="Attendance logs are only accessible to Owners, Admins, HR, and Managers." />
       ) : (
-      <div className="p-6 max-w-6xl mx-auto space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight">Biometric Attendance</h1>
-            <p className="text-sm text-muted-foreground">
-              Team Office Bio Park B100 punch logs & daily working-hour evaluation
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <input
-              type="date"
-              value={selectedDate}
-              onChange={(e) => setSelectedDate(e.target.value)}
-              className="rounded-lg border border-border bg-card px-3 py-1.5 text-sm"
-            />
-            <button
-              type="button"
-              onClick={loadAttendance}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border bg-card text-sm hover:bg-muted"
-            >
-              <RefreshCw className="w-4 h-4" />
-              Refresh
-            </button>
-          </div>
-        </div>
+      <div className="space-y-5">
+        <PageHeader
+          title="Biometric Attendance"
+          description="Team Office Bio Park B100 punch logs & daily working-hour evaluation"
+          actions={
+            <>
+              <Input
+                type="date"
+                value={selectedDate}
+                onChange={(e) => setSelectedDate(e.target.value)}
+                className="h-8 w-auto"
+              />
+              <Button variant="outline" size="sm" onClick={loadAttendance}>
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Refresh</span>
+              </Button>
+            </>
+          }
+        />
 
         {/* Connected Devices */}
-        <div className="rounded-xl border border-border bg-card p-4">
+        <div className="rounded-lg border border-[#E7EAF0] bg-white p-4">
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-2 text-sm font-medium">
               <Cpu className="w-4 h-4 text-primary" />

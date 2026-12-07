@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { useWorkspace } from '../providers/workspace-provider';
 import { Sidebar } from './sidebar';
 import { Header } from './header';
@@ -127,35 +128,53 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="h-screen flex bg-slate-50 overflow-hidden">
+    <div className="h-[100dvh] flex bg-slate-50 overflow-hidden">
       <Sidebar
         mobileOpen={mobileSidebarOpen}
         onMobileClose={() => setMobileSidebarOpen(false)}
       />
-      <div className="flex-1 flex flex-col min-w-0 min-h-0 h-screen overflow-hidden">
+      <div className="flex-1 flex flex-col min-w-0 min-h-0 h-[100dvh] overflow-hidden">
         <Header onOpenMobileSidebar={() => setMobileSidebarOpen(true)} />
-        <main data-lenis-prevent className="flex-1 min-h-0 overflow-y-auto p-3.5 sm:p-6 lg:p-8">
-          {children}
+        <main className="flex-1 min-h-0 overflow-y-auto p-3.5 sm:p-5">
+          <motion.div
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.16, ease: 'easeOut' }}
+          >
+            {children}
+          </motion.div>
         </main>
       </div>
       <ToastContainer />
 
-      {/* Modern Workspace Switching Feedback Overlay */}
-      {isSwitchingOrg && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150">
-          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 p-6 flex flex-col items-center max-w-xs text-center space-y-3">
-            <div className="w-12 h-12 rounded-xl bg-primary-50 text-primary-600 flex items-center justify-center ring-1 ring-primary-500/20 shadow-xs">
-              <Loader2 className="w-6 h-6 animate-spin text-primary-600" />
-            </div>
-            <div>
-              <h4 className="text-sm font-bold text-slate-900">Switching Workspace</h4>
-              <p className="text-xs text-slate-500 mt-1 truncate max-w-[200px]">
-                Entering <strong>{switchingOrgName || 'workspace'}</strong>...
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Workspace Switching Feedback Overlay */}
+      <AnimatePresence>
+        {isSwitchingOrg && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.12 }}
+            className="fixed inset-0 z-50 bg-slate-900/35 backdrop-blur-xs flex items-center justify-center p-4"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.96 }}
+              transition={{ duration: 0.14 }}
+              className="bg-white rounded-lg shadow-xl border border-[#E7EAF0] p-5 flex flex-col items-center max-w-xs text-center space-y-2.5"
+            >
+              <Loader2 className="w-5 h-5 animate-spin text-[#3659C9]" />
+              <div>
+                <h4 className="text-sm font-semibold text-[#171B26]">Switching Workspace</h4>
+                <p className="text-xs text-[#697386] mt-0.5 truncate max-w-[200px]">
+                  {switchingOrgName || 'Workspace'}
+                </p>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

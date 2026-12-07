@@ -429,7 +429,7 @@ export default function OrdersPage() {
             <button
               onClick={loadOrders}
               disabled={isTableLoading}
-              className="flex-1 sm:flex-none inline-flex items-center justify-center space-x-1.5 px-3 py-1.5 rounded-md bg-[#3659C9] hover:bg-[#2B47A1] text-white text-[13px] font-medium transition-colors disabled:opacity-50 shadow-xs"
+              className="flex-1 sm:flex-none inline-flex items-center justify-center space-x-1.5 px-3 py-1.5 rounded-md bg-[#0A0D14] hover:bg-[#1E2433] text-white text-[13px] font-medium transition-colors disabled:opacity-50 shadow-xs"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isTableLoading ? 'animate-spin' : ''}`} />
               <span>{isTableLoading ? 'Refreshing...' : 'Refresh'}</span>

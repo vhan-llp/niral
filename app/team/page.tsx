@@ -14,6 +14,13 @@ import {
 import { hasPermission, isOrgAdmin } from '../../lib/permissions';
 import { toast } from '../../lib/stores/toast-store';
 import { ConfirmDialog } from '../../components/ui/confirm-dialog';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '../../components/ui/select';
 import { TableSkeleton } from '../../components/ui/skeleton';
 import {
   Users,
@@ -335,7 +342,7 @@ export default function TeamPage() {
                   setInviteOrgId(currentOrg?.id || effectiveOrgIds[0] || '');
                   setIsInviteOpen(true);
                 }}
-                className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-md bg-[#3659C9] hover:bg-[#2B47A1] text-white text-[13px] font-medium shadow-xs transition-colors"
+                className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-md bg-[#0A0D14] hover:bg-[#1E2433] text-white text-[13px] font-medium shadow-xs transition-colors"
               >
                 <UserPlus className="w-4 h-4" />
                 <span>Add Member</span>
@@ -464,19 +471,25 @@ export default function TeamPage() {
 
                       <td className="py-3 px-4">
                         {canManageMembers && !isSelf ? (
-                          <select
-                            value={member.role}
-                            onChange={(e) => handleRoleChange(member.id, memberOrgId, e.target.value as MemberRole)}
-                            className="text-[12px] rounded-md border border-[#E7EAF0] bg-white py-1 px-2.5 font-medium text-[#171B26] focus:outline-none focus:border-[#3659C9] focus:ring-1 focus:ring-[#3659C9] shadow-2xs"
-                          >
-                            <option value="Owner">Owner</option>
-                            <option value="Admin">Admin</option>
-                            <option value="HR">HR</option>
-                            <option value="Manager">Manager</option>
-                            <option value="Employee">Employee</option>
-                            <option value="Intern">Intern</option>
-                            <option value="Viewer">Viewer</option>
-                          </select>
+                          <div className="w-32">
+                            <Select
+                              value={member.role}
+                              onValueChange={(val) => handleRoleChange(member.id, memberOrgId, val as MemberRole)}
+                            >
+                              <SelectTrigger className="h-8">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="Owner">Owner</SelectItem>
+                                <SelectItem value="Admin">Admin</SelectItem>
+                                <SelectItem value="HR">HR</SelectItem>
+                                <SelectItem value="Manager">Manager</SelectItem>
+                                <SelectItem value="Employee">Employee</SelectItem>
+                                <SelectItem value="Intern">Intern</SelectItem>
+                                <SelectItem value="Viewer">Viewer</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
                         ) : (
                           <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border ${
                             member.role === 'Owner'
@@ -736,7 +749,7 @@ export default function TeamPage() {
                       <button
                         type="button"
                         onClick={() => handleCopyShareLink(createdShareLink.link)}
-                        className="px-3.5 py-2 bg-[#3659C9] hover:bg-[#2B47A1] text-white text-xs font-semibold rounded-lg flex items-center space-x-1.5 transition-colors cursor-pointer flex-shrink-0 shadow-xs"
+                        className="px-3.5 py-2 bg-[#0A0D14] hover:bg-[#1E2433] text-white text-xs font-semibold rounded-lg flex items-center space-x-1.5 transition-colors cursor-pointer flex-shrink-0 shadow-xs"
                       >
                         {copiedLink ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                         <span>{copiedLink ? 'Copied' : 'Copy Link'}</span>
@@ -880,7 +893,7 @@ export default function TeamPage() {
                     <button
                       type="submit"
                       disabled={isSubmittingInvite}
-                      className="px-4 py-2 text-[13px] font-medium text-white bg-[#3659C9] hover:bg-[#2B47A1] rounded-md shadow-xs transition-all flex items-center space-x-1.5 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+                      className="px-4 py-2 text-[13px] font-medium text-white bg-[#0A0D14] hover:bg-[#1E2433] rounded-md shadow-xs transition-all flex items-center space-x-1.5 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
                     >
                       {isSubmittingInvite ? (
                         <>
@@ -968,7 +981,7 @@ export default function TeamPage() {
                           <button
                             type="button"
                             onClick={() => handleCopyShareLink(shareUrl)}
-                            className="px-3.5 py-2 bg-[#3659C9] hover:bg-[#2B47A1] text-white text-xs font-semibold rounded-lg flex items-center space-x-1.5 transition-colors cursor-pointer flex-shrink-0 shadow-xs"
+                            className="px-3.5 py-2 bg-[#0A0D14] hover:bg-[#1E2433] text-white text-xs font-semibold rounded-lg flex items-center space-x-1.5 transition-colors cursor-pointer flex-shrink-0 shadow-xs"
                           >
                             {copiedLink ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                             <span>{copiedLink ? 'Copied' : 'Copy Link'}</span>

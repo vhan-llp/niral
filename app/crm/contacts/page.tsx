@@ -8,6 +8,18 @@ import { Contact, Lead } from '../../../lib/types/crm';
 import { hasPermission } from '../../../lib/permissions';
 import { toast } from '../../../lib/stores/toast-store';
 import { ConfirmDialog } from '../../../components/ui/confirm-dialog';
+import { StatCard } from '../../../components/ui/stat-card';
+import { SlideOverDrawer } from '../../../components/ui/drawer';
+import { StatusBadge } from '../../../components/ui/status-badge';
+import { FilterBar } from '../../../components/ui/filter-bar';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '../../../components/ui/select';
+import { Textarea } from '../../../components/ui/textarea';
 import { TableSkeleton } from '../../../components/ui/skeleton';
 import {
   Users2,
@@ -356,7 +368,7 @@ export default function ContactsPage() {
           {canCreate && (
             <button
               onClick={handleOpenCreate}
-              className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-md bg-[#3659C9] hover:bg-[#2B47A1] text-white text-[13px] font-medium shadow-[0_1px_2px_rgba(54,89,201,0.2)] transition-colors"
+              className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-md bg-[#0A0D14] hover:bg-[#1E2433] text-white text-[13px] font-medium shadow-[0_1px_2px_rgba(54,89,201,0.2)] transition-colors"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Create Contact</span>
@@ -366,123 +378,81 @@ export default function ContactsPage() {
 
         {/* Contacts KPI Quick Stats */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <div className="bg-white p-4 rounded-xl border border-blue-100/90 shadow-xs hover:border-blue-300 transition-all flex items-center space-x-3.5">
-            <div className="w-10 h-10 rounded-lg bg-blue-50 text-blue-600 border border-blue-200/70 flex items-center justify-center flex-shrink-0">
-              <Users2 className="w-5 h-5" />
-            </div>
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total Directory</p>
-              {isWorkspaceLoading || isLoading ? (
-                <div className="h-7 w-14 bg-slate-200/80 rounded animate-pulse mt-1" />
-              ) : (
-                <p className="text-2xl font-bold text-slate-900 tabular-nums">{contacts.length}</p>
-              )}
-            </div>
-          </div>
-
-          <div className="bg-white p-4 rounded-xl border border-emerald-100/90 shadow-xs hover:border-emerald-300 transition-all flex items-center space-x-3.5">
-            <div className="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-200/70 flex items-center justify-center flex-shrink-0">
-              <UserCheck className="w-5 h-5" />
-            </div>
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Active Customers</p>
-              {isWorkspaceLoading || isLoading ? (
-                <div className="h-7 w-14 bg-slate-200/80 rounded animate-pulse mt-1" />
-              ) : (
-                <p className="text-2xl font-bold text-emerald-600 tabular-nums">{customerCount}</p>
-              )}
-            </div>
-          </div>
-
-          <div className="bg-white p-4 rounded-xl border border-amber-100/90 shadow-xs hover:border-amber-300 transition-all flex items-center space-x-3.5">
-            <div className="w-10 h-10 rounded-lg bg-amber-50 text-amber-600 border border-amber-200/70 flex items-center justify-center flex-shrink-0">
-              <Target className="w-5 h-5" />
-            </div>
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Prospect Leads</p>
-              {isWorkspaceLoading || isLoading ? (
-                <div className="h-7 w-14 bg-slate-200/80 rounded animate-pulse mt-1" />
-              ) : (
-                <p className="text-2xl font-bold text-amber-600 tabular-nums">{leadCount}</p>
-              )}
-            </div>
-          </div>
-
-          <div className="bg-white p-4 rounded-xl border border-purple-100/90 shadow-xs hover:border-purple-300 transition-all flex items-center space-x-3.5">
-            <div className="w-10 h-10 rounded-lg bg-purple-50 text-purple-600 border border-purple-200/70 flex items-center justify-center flex-shrink-0">
-              <Briefcase className="w-5 h-5" />
-            </div>
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Partners & Affiliates</p>
-              {isWorkspaceLoading || isLoading ? (
-                <div className="h-7 w-14 bg-slate-200/80 rounded animate-pulse mt-1" />
-              ) : (
-                <p className="text-2xl font-bold text-purple-700 tabular-nums">{partnerCount}</p>
-              )}
-            </div>
-          </div>
+          <StatCard
+            label="Total Directory"
+            value={contacts.length}
+            loading={isWorkspaceLoading || isLoading}
+          />
+          <StatCard
+            label="Active Customers"
+            value={customerCount}
+            loading={isWorkspaceLoading || isLoading}
+            valueClassName="text-emerald-700"
+          />
+          <StatCard
+            label="Prospect Leads"
+            value={leadCount}
+            loading={isWorkspaceLoading || isLoading}
+          />
+          <StatCard
+            label="Partners & Affiliates"
+            value={partnerCount}
+            loading={isWorkspaceLoading || isLoading}
+          />
         </div>
 
-        {/* Filter Bar with Search, Organization Filter, and Segmented Status Control */}
-        <div className="bg-white p-3 rounded-xl border border-slate-200/90 shadow-xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1">
-            <div className="relative w-full sm:w-72">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-              <input
-                type="text"
-                placeholder="Search by name, company, email..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border border-slate-200 bg-white placeholder:text-slate-400 focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition-colors"
-              />
-            </div>
-
-            {/* Organization Dropdown Filter */}
-            {(isSuper || memberships.length > 1) && (
-              <div className="relative min-w-[200px]">
-                <select
-                  value={orgFilter}
-                  onChange={(e) => setOrgFilter(e.target.value)}
-                  className="w-full text-xs font-semibold py-1.5 px-3 rounded-lg border border-slate-200 bg-slate-50/50 hover:bg-slate-50 text-slate-800 focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 cursor-pointer transition-colors"
+        {/* Filter Bar */}
+        <FilterBar
+          search={search}
+          onSearchChange={setSearch}
+          placeholder="Search by name, company, email..."
+          rightContent={
+            <div className="flex items-center space-x-1 bg-[#F1F3F7] p-1 rounded-md overflow-x-auto">
+              {[
+                { id: 'all', label: 'All Contacts' },
+                { id: 'customer', label: 'Customers' },
+                { id: 'lead', label: 'Leads' },
+                { id: 'partner', label: 'Partners' },
+                { id: 'inactive', label: 'Inactive' },
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  onClick={() => setStatusFilter(tab.id)}
+                  className={`px-2.5 py-1 rounded text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                    statusFilter === tab.id
+                      ? 'bg-white text-[#171B26] shadow-xs font-semibold'
+                      : 'text-[#697386] hover:text-[#171B26]'
+                  }`}
                 >
-                  <option value="all">
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          }
+        >
+          {(isSuper || memberships.length > 1) && (
+            <div className="w-full sm:w-52">
+              <Select value={orgFilter} onValueChange={setOrgFilter}>
+                <SelectTrigger className="h-8 bg-[#F7F8FA]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">
                     {isSuper ? `All Organizations (${memberships.length})` : 'All My Organizations'}
-                  </option>
+                  </SelectItem>
                   {memberships.map((m) => (
-                    <option key={m.organization.id} value={m.organization.id}>
+                    <SelectItem key={m.organization.id} value={m.organization.id}>
                       {m.organization.name}
-                    </option>
+                    </SelectItem>
                   ))}
-                </select>
-              </div>
-            )}
-          </div>
-
-          <div className="flex items-center space-x-1 bg-[#F1F3F7] p-1 rounded-lg overflow-x-auto">
-            {[
-              { id: 'all', label: 'All Contacts' },
-              { id: 'customer', label: 'Customers' },
-              { id: 'lead', label: 'Leads' },
-              { id: 'partner', label: 'Partners' },
-              { id: 'inactive', label: 'Inactive' },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setStatusFilter(tab.id)}
-                className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all whitespace-nowrap cursor-pointer ${
-                  statusFilter === tab.id
-                    ? 'bg-white text-[#171B26] shadow-xs font-semibold'
-                    : 'text-[#697386] hover:text-[#171B26]'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-        </div>
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+        </FilterBar>
 
         {/* Table with Dedicated Inner Scroll & Sticky Header */}
-        <div className="bg-white rounded-xl border border-slate-200/90 shadow-xs overflow-hidden">
+        <div className="bg-white rounded-lg border border-[#E7EAF0] overflow-hidden">
           <div className="inner-table-container">
             <table className="w-full text-left text-sm">
               <thead className="sticky-table-header text-slate-600 font-semibold uppercase tracking-wider text-[11px]">
@@ -679,17 +649,21 @@ export default function ContactsPage() {
                     <label className="block text-xs font-medium text-slate-700 mb-1">
                       Organization *
                     </label>
-                    <select
+                    <Select
                       value={formData.organization_id}
-                      onChange={(e) => setFormData({ ...formData, organization_id: e.target.value })}
-                      className="w-full text-xs rounded-lg border border-slate-300 p-2 bg-white focus:ring-1 focus:ring-primary-500 focus:outline-none"
+                      onValueChange={(val) => setFormData({ ...formData, organization_id: val })}
                     >
-                      {memberships.filter((m) => m.status === 'approved').map((m) => (
-                        <option key={m.organization.id} value={m.organization.id}>
-                          {m.organization.name}
-                        </option>
-                      ))}
-                    </select>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {memberships.filter((m) => m.status === 'approved').map((m) => (
+                          <SelectItem key={m.organization.id} value={m.organization.id}>
+                            {m.organization.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
                 )}
 
@@ -759,17 +733,21 @@ export default function ContactsPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Relationship Status</label>
-                  <select
+                  <label className="block text-xs font-medium text-[#171B26] mb-1">Relationship Status</label>
+                  <Select
                     value={formData.status}
-                    onChange={(e) => setFormData({ ...formData, status: e.target.value as any })}
-                    className="w-full text-xs rounded-lg border border-slate-300 p-2 font-medium focus:ring-1 focus:ring-primary-500 focus:outline-none"
+                    onValueChange={(val) => setFormData({ ...formData, status: val as any })}
                   >
-                    <option value="lead">Lead (Prospective Customer)</option>
-                    <option value="customer">Customer (Active Account)</option>
-                    <option value="partner">Partner</option>
-                    <option value="inactive">Inactive</option>
-                  </select>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="lead">Lead (Prospective Customer)</SelectItem>
+                      <SelectItem value="customer">Customer (Active Account)</SelectItem>
+                      <SelectItem value="partner">Partner</SelectItem>
+                      <SelectItem value="inactive">Inactive</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 {/* LEAD DETAILS SECTION: Appears when marked as 'lead' */}
@@ -796,68 +774,79 @@ export default function ContactsPage() {
                       </div>
 
                       <div>
-                        <label className="block text-xs font-medium text-slate-700 mb-1">
+                        <label className="block text-xs font-medium text-[#171B26] mb-1">
                           Source
                         </label>
-                        <select
+                        <Select
                           value={formData.lead_source}
-                          onChange={(e) => setFormData({ ...formData, lead_source: e.target.value as any })}
-                          className="w-full text-xs rounded-lg border border-slate-300 p-2 bg-white focus:ring-1 focus:ring-primary-500 focus:outline-none"
+                          onValueChange={(val) => setFormData({ ...formData, lead_source: val as any })}
                         >
-                          <option value="Website">Website</option>
-                          <option value="Referral">Referral</option>
-                          <option value="Outreach">Outreach</option>
-                          <option value="Inbound">Inbound</option>
-                          <option value="Event">Event</option>
-                          <option value="Other">Other</option>
-                        </select>
+                          <SelectTrigger>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="Website">Website</SelectItem>
+                            <SelectItem value="Referral">Referral</SelectItem>
+                            <SelectItem value="Outreach">Outreach</SelectItem>
+                            <SelectItem value="Inbound">Inbound</SelectItem>
+                            <SelectItem value="Event">Event</SelectItem>
+                            <SelectItem value="Other">Other</SelectItem>
+                          </SelectContent>
+                        </Select>
                       </div>
                     </div>
 
                     <div className="grid grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        <label className="block text-xs font-medium text-[#171B26] mb-1">
                           Lead Status
                         </label>
-                        <select
+                        <Select
                           value={formData.lead_status}
-                          onChange={(e) => setFormData({ ...formData, lead_status: e.target.value as any })}
-                          className="w-full text-xs rounded-lg border border-slate-300 p-2 bg-white focus:ring-1 focus:ring-amber-500 focus:outline-none"
+                          onValueChange={(val) => setFormData({ ...formData, lead_status: val as any })}
                         >
-                          <option value="New">New</option>
-                          <option value="Contacted">Contacted</option>
-                          <option value="Qualified">Qualified</option>
-                          <option value="Lost">Lost</option>
-                          <option value="Converted">Converted</option>
-                        </select>
+                          <SelectTrigger>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="New">New</SelectItem>
+                            <SelectItem value="Contacted">Contacted</SelectItem>
+                            <SelectItem value="Qualified">Qualified</SelectItem>
+                            <SelectItem value="Lost">Lost</SelectItem>
+                            <SelectItem value="Converted">Converted</SelectItem>
+                          </SelectContent>
+                        </Select>
                       </div>
 
                       <div>
-                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        <label className="block text-xs font-medium text-[#171B26] mb-1">
                           Priority
                         </label>
-                        <select
+                        <Select
                           value={formData.lead_priority}
-                          onChange={(e) => setFormData({ ...formData, lead_priority: e.target.value as any })}
-                          className="w-full text-xs rounded-lg border border-slate-300 p-2 bg-white focus:ring-1 focus:ring-amber-500 focus:outline-none"
+                          onValueChange={(val) => setFormData({ ...formData, lead_priority: val as any })}
                         >
-                          <option value="Low">Low</option>
-                          <option value="Medium">Medium</option>
-                          <option value="High">High</option>
-                          <option value="Urgent">Urgent</option>
-                        </select>
+                          <SelectTrigger>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="Low">Low</SelectItem>
+                            <SelectItem value="Medium">Medium</SelectItem>
+                            <SelectItem value="High">High</SelectItem>
+                            <SelectItem value="Urgent">Urgent</SelectItem>
+                          </SelectContent>
+                        </Select>
                       </div>
                     </div>
                   </div>
                 )}
 
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">Internal Notes</label>
-                  <textarea
+                  <label className="block text-xs font-medium text-[#171B26] mb-1">Internal Notes</label>
+                  <Textarea
                     rows={2}
                     value={formData.notes}
                     onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                    className="w-full text-xs rounded-lg border border-slate-300 p-2 focus:ring-1 focus:ring-primary-500 focus:outline-none"
                     placeholder="Key account details, pain points, or preferences..."
                   />
                 </div>
@@ -873,7 +862,7 @@ export default function ContactsPage() {
                   </button>
                   <button
                     type="submit"
-                    className="px-4 py-2 text-[13px] font-medium text-white bg-[#3659C9] hover:bg-[#2B47A1] rounded-md shadow-xs transition-colors"
+                    className="px-4 py-2 text-[13px] font-medium text-white bg-[#0A0D14] hover:bg-[#1E2433] rounded-md shadow-xs transition-colors"
                   >
                     {editingContact ? 'Save Changes' : formData.status === 'lead' ? 'Save Contact & Create Lead' : 'Create Contact'}
                   </button>
@@ -928,16 +917,20 @@ export default function ContactsPage() {
                     </div>
                     <div>
                       <label className="block text-[12px] font-medium text-[#171B26] mb-1.5">Priority</label>
-                      <select
+                      <Select
                         value={contactTaskPriority}
-                        onChange={(e) => setContactTaskPriority(e.target.value as any)}
-                        className="w-full text-[13px] rounded-md border border-[#E7EAF0] bg-white px-3 py-2 text-[#171B26] focus:outline-none focus:border-[#3659C9]"
+                        onValueChange={(val) => setContactTaskPriority(val as any)}
                       >
-                        <option value="low">Low</option>
-                        <option value="medium">Medium</option>
-                        <option value="high">High</option>
-                        <option value="urgent">Urgent</option>
-                      </select>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="low">Low</SelectItem>
+                          <SelectItem value="medium">Medium</SelectItem>
+                          <SelectItem value="high">High</SelectItem>
+                          <SelectItem value="urgent">Urgent</SelectItem>
+                        </SelectContent>
+                      </Select>
                     </div>
                   </div>
                 </div>
@@ -953,7 +946,7 @@ export default function ContactsPage() {
                   <button
                     type="submit"
                     disabled={isSavingContactTask || !contactTaskTitle.trim()}
-                    className="px-4 py-2 text-[13px] font-medium text-white bg-[#3659C9] hover:bg-[#2B47A1] rounded-md shadow-xs transition-colors disabled:opacity-50"
+                    className="px-4 py-2 text-[13px] font-medium text-white bg-[#0A0D14] hover:bg-[#1E2433] rounded-md shadow-xs transition-colors disabled:opacity-50"
                   >
                     {isSavingContactTask ? 'Adding...' : 'Connect & Add Task'}
                   </button>
@@ -963,142 +956,25 @@ export default function ContactsPage() {
           </div>
         )}
 
-        {/* Contact Details Pop-up Modal */}
-        {viewingContact && (
-          <div className="fixed inset-0 bg-[#171B26]/40 backdrop-blur-[2px] flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-xl shadow-[0_12px_36px_rgba(0,0,0,0.15)] border border-[#E7EAF0] max-w-lg w-full max-h-[85vh] flex flex-col overflow-hidden animate-in fade-in-50 zoom-in-95 duration-150">
-              {/* Header */}
-              <div className="px-6 py-4 border-b border-[#E7EAF0] flex items-start justify-between bg-[#F8FAFC] flex-shrink-0">
-                <div className="flex items-center space-x-3.5">
-                  <div className="w-12 h-12 rounded-full bg-[#E2EAFA] text-[#3659C9] font-bold flex items-center justify-center text-base border border-blue-100 flex-shrink-0">
-                    {`${viewingContact.first_name?.[0] || ''}${viewingContact.last_name?.[0] || ''}`.toUpperCase() || (
-                      <Users2 className="w-6 h-6" />
-                    )}
-                  </div>
-                  <div>
-                    <div className="flex items-center space-x-2">
-                      <span className="text-xs font-semibold px-2 py-0.5 rounded bg-blue-50 text-[#3659C9] border border-blue-200">
-                        Contact Details
-                      </span>
-                      {viewingContact.organization?.name && (
-                        <span className="text-xs text-[#697386] font-medium">
-                          • {viewingContact.organization.name}
-                        </span>
-                      )}
-                    </div>
-                    <h3 className="text-lg font-bold text-[#171B26] leading-snug mt-0.5">
-                      {viewingContact.first_name} {viewingContact.last_name}
-                    </h3>
-                    <p className="text-xs text-[#697386]">
-                      {viewingContact.job_title || 'No Job Title'} {viewingContact.company_name ? `at ${viewingContact.company_name}` : ''}
-                    </p>
-                  </div>
-                </div>
-                <button
-                  onClick={() => setViewingContact(null)}
-                  className="text-[#697386] hover:text-[#171B26] p-1.5 rounded-md hover:bg-slate-200/60 transition-colors"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              {/* Body */}
-              <div className="p-6 space-y-5 overflow-y-auto flex-1 no-scrollbar">
-                {/* Status & Company Overview */}
-                <div className="grid grid-cols-2 gap-3 p-4 bg-[#F8FAFC] rounded-lg border border-[#E7EAF0]">
-                  <div>
-                    <span className="text-xs font-medium text-[#697386] uppercase tracking-wider">Company</span>
-                    <div className="text-base font-semibold text-[#171B26] mt-0.5">
-                      {viewingContact.company_name || 'Independent / Individual'}
-                    </div>
-                  </div>
-                  <div>
-                    <span className="text-xs font-medium text-[#697386] uppercase tracking-wider">Relationship</span>
-                    <div className="mt-1">
-                      <span
-                        className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border capitalize ${
-                          viewingContact.status === 'customer'
-                            ? 'bg-[#ECFDF5] text-[#047857] border-[#A7F3D0]'
-                            : viewingContact.status === 'partner'
-                            ? 'bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE]'
-                            : viewingContact.status === 'lead'
-                            ? 'bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]'
-                            : 'bg-[#F7F8FA] text-[#697386] border-[#E7EAF0]'
-                        }`}
-                      >
-                        <span className={`w-1.5 h-1.5 rounded-full mr-1.5 ${
-                          viewingContact.status === 'customer'
-                            ? 'bg-[#047857]'
-                            : viewingContact.status === 'partner'
-                            ? 'bg-[#1D4ED8]'
-                            : viewingContact.status === 'lead'
-                            ? 'bg-[#B45309]'
-                            : 'bg-[#697386]'
-                        }`} />
-                        {viewingContact.status}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Contact Information */}
-                <div className="space-y-3">
-                  <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                    Reach Out
-                  </h4>
-                  <div className="space-y-2.5 text-sm">
-                    <div className="flex items-center justify-between py-1.5 border-b border-slate-100">
-                      <span className="text-[#697386] font-medium">Email Address:</span>
-                      {viewingContact.email ? (
-                        <a
-                          href={`mailto:${viewingContact.email}`}
-                          className="font-medium text-[#3659C9] hover:underline flex items-center space-x-1.5"
-                        >
-                          <Mail className="w-4 h-4" />
-                          <span>{viewingContact.email}</span>
-                        </a>
-                      ) : (
-                        <span className="text-slate-400">Not provided</span>
-                      )}
-                    </div>
-                    <div className="flex items-center justify-between py-1.5 border-b border-slate-100">
-                      <span className="text-[#697386] font-medium">Phone Number:</span>
-                      {viewingContact.phone ? (
-                        <a
-                          href={`tel:${viewingContact.phone}`}
-                          className="font-medium text-[#3659C9] hover:underline flex items-center space-x-1.5"
-                        >
-                          <Phone className="w-4 h-4" />
-                          <span>{viewingContact.phone}</span>
-                        </a>
-                      ) : (
-                        <span className="text-slate-400">Not provided</span>
-                      )}
-                    </div>
-                    <div className="flex items-center justify-between py-1.5 border-b border-slate-100">
-                      <span className="text-[#697386] font-medium">Created On:</span>
-                      <span className="font-medium text-[#171B26]">
-                        {new Date(viewingContact.created_at).toLocaleDateString(undefined, { dateStyle: 'medium' })}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Notes Section */}
-                {viewingContact.notes && (
-                  <div className="space-y-2">
-                    <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                      Notes & Context
-                    </h4>
-                    <div className="p-3 bg-slate-50 rounded-lg border border-slate-200/80 text-sm text-[#171B26] leading-relaxed whitespace-pre-wrap">
-                      {viewingContact.notes}
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Modal Footer with Actions */}
-              <div className="px-6 py-4 border-t border-[#E7EAF0] bg-slate-50 flex items-center justify-between flex-shrink-0">
+        {/* Contact Details Slide-Over Drawer */}
+        <SlideOverDrawer
+          open={Boolean(viewingContact)}
+          onClose={() => setViewingContact(null)}
+          title={viewingContact ? `${viewingContact.first_name} ${viewingContact.last_name}`.trim() : ''}
+          subtitle={
+            viewingContact
+              ? [
+                  viewingContact.job_title,
+                  viewingContact.company_name,
+                  viewingContact.organization?.name,
+                ]
+                  .filter(Boolean)
+                  .join(' · ') || 'Contact'
+              : undefined
+          }
+          footer={
+            viewingContact ? (
+              <div className="w-full flex items-center justify-between">
                 <div>
                   {canDelete && (
                     <button
@@ -1108,14 +984,13 @@ export default function ContactsPage() {
                         setViewingContact(null);
                         handleDelete(target);
                       }}
-                      className="px-3 py-2 text-xs font-medium text-rose-600 hover:text-rose-700 hover:bg-rose-50 rounded-md transition-colors flex items-center space-x-1"
+                      className="px-2.5 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 rounded-md transition-colors flex items-center space-x-1"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                       <span>Delete</span>
                     </button>
                   )}
                 </div>
-
                 <div className="flex items-center space-x-2">
                   {canUpdate && (
                     <button
@@ -1125,9 +1000,9 @@ export default function ContactsPage() {
                         setViewingContact(null);
                         handleOpenTaskForContact(target);
                       }}
-                      className="px-3.5 py-2 text-xs font-medium text-[#171B26] bg-white border border-[#E7EAF0] hover:bg-slate-100 rounded-md transition-colors flex items-center space-x-1.5 shadow-2xs"
+                      className="px-3 py-1.5 text-xs font-medium text-[#171B26] bg-white border border-[#E7EAF0] hover:bg-[#F1F3F7] rounded-md transition-colors flex items-center space-x-1.5"
                     >
-                      <CheckSquare className="w-4 h-4 text-[#3659C9]" />
+                      <CheckSquare className="w-3.5 h-3.5 text-[#3659C9]" />
                       <span>Add Task</span>
                     </button>
                   )}
@@ -1139,24 +1014,95 @@ export default function ContactsPage() {
                         setViewingContact(null);
                         handleOpenEdit(target);
                       }}
-                      className="px-4 py-2 text-xs font-medium text-white bg-[#3659C9] hover:bg-[#2B47A1] rounded-md transition-colors flex items-center space-x-1.5 shadow-2xs"
+                      className="px-3.5 py-1.5 text-xs font-medium text-white bg-[#0A0D14] hover:bg-[#1E2433] rounded-md transition-colors flex items-center space-x-1.5"
                     >
                       <Edit className="w-3.5 h-3.5" />
-                      <span>Edit Contact</span>
+                      <span>Edit</span>
                     </button>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => setViewingContact(null)}
-                    className="px-3 py-2 text-xs font-medium text-slate-500 hover:text-slate-800 hover:bg-slate-200/60 rounded-md transition-colors"
-                  >
-                    Close
-                  </button>
                 </div>
               </div>
+            ) : null
+          }
+        >
+          {viewingContact && (
+            <div className="space-y-6">
+              <div className="grid grid-cols-2 gap-3 p-3.5 bg-[#F7F8FA] rounded-lg border border-[#E7EAF0]">
+                <div>
+                  <span className="text-[11px] font-medium text-[#697386]">Company</span>
+                  <div className="text-sm font-semibold text-[#171B26] mt-0.5">
+                    {viewingContact.company_name || 'Independent'}
+                  </div>
+                </div>
+                <div>
+                  <span className="text-[11px] font-medium text-[#697386]">Relationship</span>
+                  <div className="mt-1">
+                    <StatusBadge
+                      variant={
+                        viewingContact.status === 'customer'
+                          ? 'success'
+                          : viewingContact.status === 'partner'
+                          ? 'info'
+                          : viewingContact.status === 'lead'
+                          ? 'warning'
+                          : 'neutral'
+                      }
+                      className="capitalize"
+                    >
+                      {viewingContact.status}
+                    </StatusBadge>
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-2.5 text-sm">
+                <div className="flex items-center justify-between py-2 border-b border-[#E7EAF0]">
+                  <span className="text-xs text-[#697386]">Email</span>
+                  {viewingContact.email ? (
+                    <a
+                      href={`mailto:${viewingContact.email}`}
+                      className="text-xs font-medium text-[#3659C9] hover:underline flex items-center space-x-1.5"
+                    >
+                      <Mail className="w-3.5 h-3.5" />
+                      <span>{viewingContact.email}</span>
+                    </a>
+                  ) : (
+                    <span className="text-xs text-[#9AA2B1]">Not provided</span>
+                  )}
+                </div>
+                <div className="flex items-center justify-between py-2 border-b border-[#E7EAF0]">
+                  <span className="text-xs text-[#697386]">Phone</span>
+                  {viewingContact.phone ? (
+                    <a
+                      href={`tel:${viewingContact.phone}`}
+                      className="text-xs font-medium text-[#3659C9] hover:underline flex items-center space-x-1.5"
+                    >
+                      <Phone className="w-3.5 h-3.5" />
+                      <span>{viewingContact.phone}</span>
+                    </a>
+                  ) : (
+                    <span className="text-xs text-[#9AA2B1]">Not provided</span>
+                  )}
+                </div>
+                <div className="flex items-center justify-between py-2 border-b border-[#E7EAF0]">
+                  <span className="text-xs text-[#697386]">Created</span>
+                  <span className="text-xs font-medium text-[#171B26]">
+                    {new Date(viewingContact.created_at).toLocaleDateString(undefined, { dateStyle: 'medium' })}
+                  </span>
+                </div>
+              </div>
+
+              {viewingContact.notes && (
+                <div className="space-y-1.5">
+                  <span className="text-xs font-medium text-[#697386]">Notes</span>
+                  <div className="p-3 bg-[#F7F8FA] rounded-lg border border-[#E7EAF0] text-xs text-[#171B26] leading-relaxed whitespace-pre-wrap">
+                    {viewingContact.notes}
+                  </div>
+                </div>
+              )}
             </div>
-          </div>
-        )}
+          )}
+        </SlideOverDrawer>
 
         {/* In-UI Confirmation Dialog */}
         <ConfirmDialog

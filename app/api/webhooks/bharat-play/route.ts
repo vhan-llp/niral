@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createAdminClient } from '../../../../lib/supabase/admin';
+import { isBharatPlay } from '../../../../lib/permissions';
 
 // Helper for CORS response headers
 function corsHeaders() {
@@ -23,15 +24,15 @@ async function getBharatPlayOrganization(
   supabase: ReturnType<typeof createAdminClient>,
   requestedOrgId?: string | null
 ) {
-  // 1. If explicit organizationId passed, check if it matches Bharat Play
+  // 1. If explicit organizationId passed, check if it strictly matches Bharat Play
   if (requestedOrgId) {
     const { data: orgById } = await supabase
       .from('organizations')
       .select('id, name, slug')
       .eq('id', requestedOrgId)
-      .single();
+      .maybeSingle();
 
-    if (orgById) {
+    if (orgById && isBharatPlay(orgById)) {
       return orgById;
     }
   }
@@ -124,6 +125,19 @@ export async function GET() {
  */
 export async function POST(request: NextRequest) {
   try {
+    const expectedSecret = process.env.BHARAT_PLAY_WEBHOOK_SECRET;
+    if (expectedSecret) {
+      const providedSecret =
+        request.headers.get('x-api-key') ||
+        request.headers.get('authorization')?.replace(/^Bearer\s+/i, '');
+      if (providedSecret !== expectedSecret) {
+        return NextResponse.json(
+          { success: false, error: 'Unauthorized webhook request.' },
+          { status: 401, headers: corsHeaders() }
+        );
+      }
+    }
+
     const body = await request.json();
 
     // 1. Validate required fields

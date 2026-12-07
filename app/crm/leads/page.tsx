@@ -10,6 +10,17 @@ import { hasPermission, isBharatPlay, isSuperAdmin } from '../../../lib/permissi
 import { toast } from '../../../lib/stores/toast-store';
 import { ConfirmDialog } from '../../../components/ui/confirm-dialog';
 import { TableSkeleton } from '../../../components/ui/skeleton';
+import { StatCard } from '../../../components/ui/stat-card';
+import { SlideOverDrawer } from '../../../components/ui/drawer';
+import { StatusBadge } from '../../../components/ui/status-badge';
+import { FilterBar } from '../../../components/ui/filter-bar';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '../../../components/ui/select';
 import {
   Target,
   Plus,
@@ -389,123 +400,83 @@ export default function LeadsPage() {
 
         {/* Leads KPI Quick Stats */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <div className="bg-white p-4 rounded-xl border border-blue-100/90 shadow-xs hover:border-blue-300 transition-all flex items-center space-x-3.5">
-            <div className="w-10 h-10 rounded-lg bg-blue-50 text-blue-600 border border-blue-200/70 flex items-center justify-center flex-shrink-0">
-              <Target className="w-5 h-5" />
-            </div>
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total Leads</p>
-              {isWorkspaceLoading || isLoading ? (
-                <div className="h-7 w-14 bg-slate-200/80 rounded animate-pulse mt-1" />
-              ) : (
-                <p className="text-2xl font-bold text-slate-900 tabular-nums">{displayLeads.length}</p>
-              )}
-            </div>
-          </div>
-
-          <div className="bg-white p-4 rounded-xl border border-rose-100/90 shadow-xs hover:border-rose-300 transition-all flex items-center space-x-3.5">
-            <div className="w-10 h-10 rounded-lg bg-rose-50 text-rose-600 border border-rose-200/70 flex items-center justify-center flex-shrink-0">
-              <AlertCircle className="w-5 h-5" />
-            </div>
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">High / Urgent</p>
-              {isWorkspaceLoading || isLoading ? (
-                <div className="h-7 w-14 bg-slate-200/80 rounded animate-pulse mt-1" />
-              ) : (
-                <p className="text-2xl font-bold text-rose-600 tabular-nums">{highPriorityCount}</p>
-              )}
-            </div>
-          </div>
-
-          <div className="bg-white p-4 rounded-xl border border-purple-100/90 shadow-xs hover:border-purple-300 transition-all flex items-center space-x-3.5">
-            <div className="w-10 h-10 rounded-lg bg-purple-50 text-purple-600 border border-purple-200/70 flex items-center justify-center flex-shrink-0">
-              <TrendingUp className="w-5 h-5" />
-            </div>
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Qualified Leads</p>
-              {isWorkspaceLoading || isLoading ? (
-                <div className="h-7 w-14 bg-slate-200/80 rounded animate-pulse mt-1" />
-              ) : (
-                <p className="text-2xl font-bold text-purple-700 tabular-nums">{qualifiedCount}</p>
-              )}
-            </div>
-          </div>
-
-          <div className="bg-white p-4 rounded-xl border border-emerald-100/90 shadow-xs hover:border-emerald-300 transition-all flex items-center space-x-3.5">
-            <div className="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-200/70 flex items-center justify-center flex-shrink-0">
-              <CheckCircle2 className="w-5 h-5" />
-            </div>
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Converted to Deal</p>
-              {isWorkspaceLoading || isLoading ? (
-                <div className="h-7 w-14 bg-slate-200/80 rounded animate-pulse mt-1" />
-              ) : (
-                <p className="text-2xl font-bold text-emerald-600 tabular-nums">{convertedCount}</p>
-              )}
-            </div>
-          </div>
+          <StatCard
+            label="Total Leads"
+            value={displayLeads.length}
+            loading={isWorkspaceLoading || isLoading}
+          />
+          <StatCard
+            label="High / Urgent"
+            value={highPriorityCount}
+            loading={isWorkspaceLoading || isLoading}
+            valueClassName="text-rose-600"
+          />
+          <StatCard
+            label="Qualified Leads"
+            value={qualifiedCount}
+            loading={isWorkspaceLoading || isLoading}
+          />
+          <StatCard
+            label="Converted to Deal"
+            value={convertedCount}
+            loading={isWorkspaceLoading || isLoading}
+            valueClassName="text-emerald-700"
+          />
         </div>
 
         {/* Filters & Organization Filter Bar */}
-        <div className="bg-white p-3 rounded-xl border border-slate-200/90 shadow-xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1">
-            <div className="relative w-full sm:w-72">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-              <input
-                type="text"
-                placeholder="Search leads by title, company, contact..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border border-slate-200 bg-white placeholder:text-slate-400 focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition-colors"
-              />
-            </div>
-
-            {/* Organization Dropdown Filter */}
-            {(isSuper || memberships.length > 1) && (
-              <div className="relative min-w-[200px]">
-                <select
-                  value={orgFilter}
-                  onChange={(e) => setOrgFilter(e.target.value)}
-                  className="w-full text-xs font-semibold py-1.5 px-3 rounded-lg border border-slate-200 bg-slate-50/50 hover:bg-slate-50 text-slate-800 focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 cursor-pointer transition-colors"
-                >
-                  <option value="all">
-                    {isSuper ? `All Organizations (${memberships.length})` : 'All My Organizations'}
-                  </option>
-                  {memberships.map((m) => (
-                    <option key={m.organization.id} value={m.organization.id}>
-                      {m.organization.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-          </div>
-
-          <div className="flex items-center space-x-1 bg-[#F1F3F7] p-1 rounded-lg overflow-x-auto">
-            {[
-              { id: 'all', label: 'All Leads' },
-              { id: 'New', label: 'New' },
-              { id: 'Contacted', label: 'Contacted' },
-              { id: 'Qualified', label: 'Qualified' },
-              { id: 'Converted', label: 'Converted' },
-              { id: 'Lost', label: 'Lost' },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setStatusFilter(tab.id)}
-                className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all whitespace-nowrap cursor-pointer ${statusFilter === tab.id
-                    ? 'bg-white text-[#171B26] shadow-xs font-semibold'
-                    : 'text-[#697386] hover:text-[#171B26]'
+        <FilterBar
+          search={search}
+          onSearchChange={setSearch}
+          placeholder="Search leads by title, company, contact..."
+          rightContent={
+            <div className="flex items-center space-x-1 bg-[#F1F3F7] p-1 rounded-md overflow-x-auto">
+              {[
+                { id: 'all', label: 'All Leads' },
+                { id: 'New', label: 'New' },
+                { id: 'Contacted', label: 'Contacted' },
+                { id: 'Qualified', label: 'Qualified' },
+                { id: 'Converted', label: 'Converted' },
+                { id: 'Lost', label: 'Lost' },
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  onClick={() => setStatusFilter(tab.id)}
+                  className={`px-2.5 py-1 rounded text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                    statusFilter === tab.id
+                      ? 'bg-white text-[#171B26] shadow-xs font-semibold'
+                      : 'text-[#697386] hover:text-[#171B26]'
                   }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-        </div>
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          }
+        >
+          {(isSuper || memberships.length > 1) && (
+            <div className="w-full sm:w-52">
+              <Select value={orgFilter} onValueChange={setOrgFilter}>
+                <SelectTrigger className="h-8 bg-[#F7F8FA]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">
+                    {isSuper ? `All Organizations (${memberships.length})` : 'All My Organizations'}
+                  </SelectItem>
+                  {memberships.map((m) => (
+                    <SelectItem key={m.organization.id} value={m.organization.id}>
+                      {m.organization.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+        </FilterBar>
 
         {/* Leads Table with Dedicated Inner Scroll & Sticky Header */}
-        <div className="bg-white rounded-xl border border-slate-200/90 shadow-xs overflow-hidden">
+        <div className="bg-white rounded-lg border border-[#E7EAF0] overflow-hidden">
           <div className="inner-table-container">
             <table className="w-full text-left text-sm">
               <thead className="sticky-table-header text-slate-600 font-semibold uppercase tracking-wider text-[11px]">
@@ -705,17 +676,21 @@ export default function LeadsPage() {
                       <label className="block text-[12px] font-medium text-[#171B26] mb-1.5">
                         Organization *
                       </label>
-                      <select
+                      <Select
                         value={formData.organization_id}
-                        onChange={(e) => setFormData({ ...formData, organization_id: e.target.value })}
-                        className="w-full text-[13px] rounded-md border border-[#E7EAF0] bg-white px-3 py-2 text-[#171B26] focus:outline-none focus:border-[#3659C9] focus:ring-1 focus:ring-[#3659C9] transition-all"
+                        onValueChange={(val) => setFormData({ ...formData, organization_id: val })}
                       >
-                        {memberships.map((m) => (
-                          <option key={m.organization.id} value={m.organization.id}>
-                            {m.organization.name}
-                          </option>
-                        ))}
-                      </select>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {memberships.map((m) => (
+                            <SelectItem key={m.organization.id} value={m.organization.id}>
+                              {m.organization.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </div>
                   )}
 
@@ -773,48 +748,60 @@ export default function LeadsPage() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                       <label className="block text-[12px] font-medium text-[#171B26] mb-1.5">Source</label>
-                      <select
+                      <Select
                         value={formData.source}
-                        onChange={(e) => setFormData({ ...formData, source: e.target.value as any })}
-                        className="w-full text-[13px] rounded-md border border-[#E7EAF0] bg-white px-3 py-2 text-[#171B26] focus:outline-none focus:border-[#3659C9] focus:ring-1 focus:ring-[#3659C9] transition-all"
+                        onValueChange={(val) => setFormData({ ...formData, source: val as any })}
                       >
-                        <option value="Website">Website</option>
-                        <option value="Referral">Referral</option>
-                        <option value="Outreach">Outreach</option>
-                        <option value="Inbound">Inbound</option>
-                        <option value="Event">Event</option>
-                        <option value="Other">Other</option>
-                      </select>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="Website">Website</SelectItem>
+                          <SelectItem value="Referral">Referral</SelectItem>
+                          <SelectItem value="Outreach">Outreach</SelectItem>
+                          <SelectItem value="Inbound">Inbound</SelectItem>
+                          <SelectItem value="Event">Event</SelectItem>
+                          <SelectItem value="Other">Other</SelectItem>
+                        </SelectContent>
+                      </Select>
                     </div>
                     <div>
                       <label className="block text-[12px] font-medium text-[#171B26] mb-1.5">Status</label>
-                      <select
+                      <Select
                         value={formData.status}
-                        onChange={(e) => setFormData({ ...formData, status: e.target.value as any })}
-                        className="w-full text-[13px] rounded-md border border-[#E7EAF0] bg-white px-3 py-2 text-[#171B26] focus:outline-none focus:border-[#3659C9] focus:ring-1 focus:ring-[#3659C9] transition-all"
+                        onValueChange={(val) => setFormData({ ...formData, status: val as any })}
                       >
-                        <option value="New">New</option>
-                        <option value="Contacted">Contacted</option>
-                        <option value="Qualified">Qualified</option>
-                        <option value="Lost">Lost</option>
-                        <option value="Converted">Converted</option>
-                      </select>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="New">New</SelectItem>
+                          <SelectItem value="Contacted">Contacted</SelectItem>
+                          <SelectItem value="Qualified">Qualified</SelectItem>
+                          <SelectItem value="Lost">Lost</SelectItem>
+                          <SelectItem value="Converted">Converted</SelectItem>
+                        </SelectContent>
+                      </Select>
                     </div>
                     <div>
                       <label className="block text-[12px] font-medium text-[#171B26] mb-1.5">Priority</label>
-                      <select
+                      <Select
                         value={formData.priority}
-                        onChange={(e) => setFormData({ ...formData, priority: e.target.value as any })}
-                        className="w-full text-[13px] rounded-md border border-[#E7EAF0] bg-white px-3 py-2 text-[#171B26] focus:outline-none focus:border-[#3659C9] focus:ring-1 focus:ring-[#3659C9] transition-all"
+                        onValueChange={(val) => setFormData({ ...formData, priority: val as any })}
                       >
-                        <option value="Low">Low</option>
-                        <option value="Medium">Medium</option>
-                        <option value="High">High</option>
-                        <option value="Urgent">Urgent</option>
-                      </select>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="Low">Low</SelectItem>
+                          <SelectItem value="Medium">Medium</SelectItem>
+                          <SelectItem value="High">High</SelectItem>
+                          <SelectItem value="Urgent">Urgent</SelectItem>
+                        </SelectContent>
+                      </Select>
                     </div>
                   </div>
                 </div>
@@ -829,7 +816,7 @@ export default function LeadsPage() {
                   </button>
                   <button
                     type="submit"
-                    className="px-4 py-2 text-[13px] font-medium text-white bg-[#3659C9] hover:bg-[#2B47A1] rounded-md shadow-xs transition-colors"
+                    className="px-4 py-2 text-[13px] font-medium text-white bg-[#0A0D14] hover:bg-[#1E2433] rounded-md shadow-xs transition-colors"
                   >
                     {editingLead ? 'Update Lead' : 'Save Lead'}
                   </button>
@@ -884,16 +871,20 @@ export default function LeadsPage() {
                     </div>
                     <div>
                       <label className="block text-[12px] font-medium text-[#171B26] mb-1.5">Priority</label>
-                      <select
+                      <Select
                         value={leadTaskPriority}
-                        onChange={(e) => setLeadTaskPriority(e.target.value as any)}
-                        className="w-full text-[13px] rounded-md border border-[#E7EAF0] bg-white px-3 py-2 text-[#171B26] focus:outline-none focus:border-[#3659C9]"
+                        onValueChange={(val) => setLeadTaskPriority(val as any)}
                       >
-                        <option value="low">Low</option>
-                        <option value="medium">Medium</option>
-                        <option value="high">High</option>
-                        <option value="urgent">Urgent</option>
-                      </select>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="low">Low</SelectItem>
+                          <SelectItem value="medium">Medium</SelectItem>
+                          <SelectItem value="high">High</SelectItem>
+                          <SelectItem value="urgent">Urgent</SelectItem>
+                        </SelectContent>
+                      </Select>
                     </div>
                   </div>
                 </div>
@@ -909,7 +900,7 @@ export default function LeadsPage() {
                   <button
                     type="submit"
                     disabled={isSavingLeadTask || !leadTaskTitle.trim()}
-                    className="px-4 py-2 text-[13px] font-medium text-white bg-[#3659C9] hover:bg-[#2B47A1] rounded-md shadow-xs transition-colors disabled:opacity-50"
+                    className="px-4 py-2 text-[13px] font-medium text-white bg-[#0A0D14] hover:bg-[#1E2433] rounded-md shadow-xs transition-colors disabled:opacity-50"
                   >
                     {isSavingLeadTask ? 'Adding...' : 'Connect & Add Task'}
                   </button>
@@ -919,150 +910,25 @@ export default function LeadsPage() {
           </div>
         )}
 
-        {/* Lead Details Pop-up Modal */}
-        {viewingLead && (
-          <div className="fixed inset-0 bg-[#171B26]/40 backdrop-blur-[2px] flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-xl shadow-[0_12px_36px_rgba(0,0,0,0.15)] border border-[#E7EAF0] max-w-lg w-full max-h-[85vh] flex flex-col overflow-hidden animate-in fade-in-50 zoom-in-95 duration-150">
-              {/* Header */}
-              <div className="px-6 py-4 border-b border-[#E7EAF0] flex items-start justify-between bg-[#F8FAFC] flex-shrink-0">
-                <div className="space-y-1">
-                  <div className="flex items-center space-x-2">
-                    <span className="text-xs font-semibold px-2 py-0.5 rounded bg-blue-50 text-[#3659C9] border border-blue-200">
-                      Lead Overview
-                    </span>
-                    {viewingLead.organization?.name && (
-                      <span className="text-xs text-[#697386] font-medium">
-                        • {viewingLead.organization.name}
-                      </span>
-                    )}
-                  </div>
-                  <h3 className="text-lg font-bold text-[#171B26] leading-snug">
-                    {viewingLead.title}
-                  </h3>
-                  <p className="text-xs text-[#697386]">
-                    Captured on {new Date(viewingLead.created_at).toLocaleDateString(undefined, { dateStyle: 'medium' })}
-                  </p>
-                </div>
-                <button
-                  onClick={() => setViewingLead(null)}
-                  className="text-[#697386] hover:text-[#171B26] p-1.5 rounded-md hover:bg-slate-200/60 transition-colors"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              {/* Body */}
-              <div className="p-6 space-y-5 overflow-y-auto flex-1 no-scrollbar">
-                {/* Value & Status Grid */}
-                <div className="grid grid-cols-2 gap-3 p-4 bg-[#F8FAFC] rounded-lg border border-[#E7EAF0]">
-                  <div>
-                    <span className="text-xs font-medium text-[#697386] uppercase tracking-wider">Estimated Value</span>
-                    <div className="text-xl font-bold text-[#171B26] tabular-nums mt-0.5">
-                      ₹{parseNumericValue(viewingLead.value).toLocaleString('en-IN')}
-                    </div>
-                  </div>
-                  <div>
-                    <span className="text-xs font-medium text-[#697386] uppercase tracking-wider">Status & Priority</span>
-                    <div className="flex items-center space-x-1.5 mt-1">
-                      <span
-                        className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border capitalize ${viewingLead.status === 'Converted'
-                            ? 'bg-[#ECFDF5] text-[#047857] border-[#A7F3D0]'
-                            : viewingLead.status === 'Qualified'
-                              ? 'bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE]'
-                              : viewingLead.status === 'Contacted'
-                                ? 'bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]'
-                                : viewingLead.status === 'Lost'
-                                  ? 'bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA]'
-                                  : 'bg-[#F5F3FF] text-[#5B21B6] border-[#DDD6FE]'
-                          }`}
-                      >
-                        <span className={`w-1.5 h-1.5 rounded-full mr-1.5 ${viewingLead.status === 'Converted'
-                            ? 'bg-[#047857]'
-                            : viewingLead.status === 'Qualified'
-                              ? 'bg-[#1D4ED8]'
-                              : viewingLead.status === 'Contacted'
-                                ? 'bg-[#B45309]'
-                                : viewingLead.status === 'Lost'
-                                  ? 'bg-[#B91C1C]'
-                                  : 'bg-[#5B21B6]'
-                          }`} />
-                        {viewingLead.status}
-                      </span>
-                      <span
-                        className={`px-2 py-0.5 rounded text-xs font-medium ${viewingLead.priority === 'Urgent'
-                            ? 'bg-[#FEF2F2] text-[#B91C1C] border border-[#FECACA]'
-                            : viewingLead.priority === 'High'
-                              ? 'bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A]'
-                              : 'bg-[#F7F8FA] text-[#697386] border border-[#E7EAF0]'
-                          }`}
-                      >
-                        {viewingLead.priority}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Contact & Company Details */}
-                <div className="space-y-3">
-                  <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                    Contact Information
-                  </h4>
-                  <div className="space-y-2.5 text-sm">
-                    <div className="flex items-center justify-between py-1.5 border-b border-slate-100">
-                      <span className="text-[#697386] font-medium">Contact Person:</span>
-                      <span className="font-semibold text-[#171B26]">
-                        {viewingLead.first_name || viewingLead.last_name
-                          ? `${viewingLead.first_name || ''} ${viewingLead.last_name || ''}`.trim()
-                          : 'Direct Inbound / Unassigned'}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between py-1.5 border-b border-slate-100">
-                      <span className="text-[#697386] font-medium">Company / Organization:</span>
-                      <span className="font-semibold text-[#171B26]">
-                        {viewingLead.company || 'Private Entity'}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between py-1.5 border-b border-slate-100">
-                      <span className="text-[#697386] font-medium">Email Address:</span>
-                      {viewingLead.email ? (
-                        <a
-                          href={`mailto:${viewingLead.email}`}
-                          className="font-medium text-[#3659C9] hover:underline flex items-center space-x-1"
-                        >
-                          <Mail className="w-3.5 h-3.5" />
-                          <span>{viewingLead.email}</span>
-                        </a>
-                      ) : (
-                        <span className="text-slate-400">Not provided</span>
-                      )}
-                    </div>
-                    <div className="flex items-center justify-between py-1.5 border-b border-slate-100">
-                      <span className="text-[#697386] font-medium">Phone Number:</span>
-                      {viewingLead.phone ? (
-                        <a
-                          href={`tel:${viewingLead.phone}`}
-                          className="font-medium text-[#3659C9] hover:underline flex items-center space-x-1"
-                        >
-                          <Phone className="w-3.5 h-3.5" />
-                          <span>{viewingLead.phone}</span>
-                        </a>
-                      ) : (
-                        <span className="text-slate-400">Not provided</span>
-                      )}
-                    </div>
-                    <div className="flex items-center justify-between py-1.5">
-                      <span className="text-[#697386] font-medium">Acquisition Source:</span>
-                      <span className="px-2.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-xs font-medium text-slate-800">
-                        {viewingLead.source}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Modal Footer with Actions */}
-              <div className="px-6 py-4 border-t border-[#E7EAF0] bg-slate-50 flex items-center justify-between flex-shrink-0">
-                <div className="flex items-center space-x-2">
+        {/* Lead Details Slide-Over Drawer */}
+        <SlideOverDrawer
+          open={Boolean(viewingLead)}
+          onClose={() => setViewingLead(null)}
+          title={viewingLead?.title ?? ''}
+          subtitle={
+            viewingLead
+              ? [
+                  viewingLead.organization?.name,
+                  `Captured ${new Date(viewingLead.created_at).toLocaleDateString(undefined, { dateStyle: 'medium' })}`,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')
+              : undefined
+          }
+          footer={
+            viewingLead ? (
+              <div className="w-full flex items-center justify-between gap-2">
+                <div className="flex items-center space-x-1.5">
                   {canDelete && (
                     <button
                       type="button"
@@ -1071,7 +937,7 @@ export default function LeadsPage() {
                         setViewingLead(null);
                         handleDelete(target);
                       }}
-                      className="px-3 py-2 text-xs font-medium text-rose-600 hover:text-rose-700 hover:bg-rose-50 rounded-md transition-colors flex items-center space-x-1"
+                      className="px-2.5 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 rounded-md transition-colors flex items-center space-x-1"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                       <span>Delete</span>
@@ -1085,14 +951,13 @@ export default function LeadsPage() {
                         setViewingLead(null);
                         handleConvert(target);
                       }}
-                      className="px-3 py-2 text-xs font-medium bg-[#ECFDF5] text-[#047857] hover:bg-[#D1FAE5] border border-[#A7F3D0] rounded-md transition-colors flex items-center space-x-1"
+                      className="px-2.5 py-1.5 text-xs font-medium bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded-md transition-colors flex items-center space-x-1"
                     >
                       <ArrowRightLeft className="w-3.5 h-3.5" />
                       <span>Convert</span>
                     </button>
                   )}
                 </div>
-
                 <div className="flex items-center space-x-2">
                   {canUpdate && (
                     <button
@@ -1102,9 +967,9 @@ export default function LeadsPage() {
                         setViewingLead(null);
                         handleOpenTaskForLead(target);
                       }}
-                      className="px-3.5 py-2 text-xs font-medium text-[#171B26] bg-white border border-[#E7EAF0] hover:bg-slate-100 rounded-md transition-colors flex items-center space-x-1.5 shadow-2xs"
+                      className="px-3 py-1.5 text-xs font-medium text-[#171B26] bg-white border border-[#E7EAF0] hover:bg-[#F1F3F7] rounded-md transition-colors flex items-center space-x-1.5"
                     >
-                      <CheckSquare className="w-4 h-4 text-[#3659C9]" />
+                      <CheckSquare className="w-3.5 h-3.5 text-[#3659C9]" />
                       <span>Add Task</span>
                     </button>
                   )}
@@ -1116,24 +981,110 @@ export default function LeadsPage() {
                         setViewingLead(null);
                         handleOpenEdit(target);
                       }}
-                      className="px-4 py-2 text-xs font-medium text-white bg-[#3659C9] hover:bg-[#2B47A1] rounded-md transition-colors flex items-center space-x-1.5 shadow-2xs"
+                      className="px-3.5 py-1.5 text-xs font-medium text-white bg-[#0A0D14] hover:bg-[#1E2433] rounded-md transition-colors flex items-center space-x-1.5"
                     >
                       <Edit className="w-3.5 h-3.5" />
-                      <span>Edit Lead</span>
+                      <span>Edit</span>
                     </button>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => setViewingLead(null)}
-                    className="px-3 py-2 text-xs font-medium text-slate-500 hover:text-slate-800 hover:bg-slate-200/60 rounded-md transition-colors"
-                  >
-                    Close
-                  </button>
+                </div>
+              </div>
+            ) : null
+          }
+        >
+          {viewingLead && (
+            <div className="space-y-6">
+              <div className="grid grid-cols-2 gap-3 p-3.5 bg-[#F7F8FA] rounded-lg border border-[#E7EAF0]">
+                <div>
+                  <span className="text-[11px] font-medium text-[#697386]">Estimated Value</span>
+                  <div className="text-lg font-semibold text-[#171B26] tabular-nums mt-0.5">
+                    ₹{parseNumericValue(viewingLead.value).toLocaleString('en-IN')}
+                  </div>
+                </div>
+                <div>
+                  <span className="text-[11px] font-medium text-[#697386]">Status &amp; Priority</span>
+                  <div className="flex items-center gap-1.5 mt-1">
+                    <StatusBadge
+                      variant={
+                        viewingLead.status === 'Converted'
+                          ? 'success'
+                          : viewingLead.status === 'Qualified'
+                          ? 'info'
+                          : viewingLead.status === 'Contacted'
+                          ? 'warning'
+                          : viewingLead.status === 'Lost'
+                          ? 'danger'
+                          : 'neutral'
+                      }
+                    >
+                      {viewingLead.status}
+                    </StatusBadge>
+                    <StatusBadge
+                      variant={
+                        viewingLead.priority === 'Urgent'
+                          ? 'danger'
+                          : viewingLead.priority === 'High'
+                          ? 'warning'
+                          : 'neutral'
+                      }
+                    >
+                      {viewingLead.priority}
+                    </StatusBadge>
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-2.5 text-sm">
+                <div className="flex items-center justify-between py-2 border-b border-[#E7EAF0]">
+                  <span className="text-xs text-[#697386]">Contact Person</span>
+                  <span className="text-xs font-medium text-[#171B26]">
+                    {viewingLead.first_name || viewingLead.last_name
+                      ? `${viewingLead.first_name || ''} ${viewingLead.last_name || ''}`.trim()
+                      : 'Unassigned'}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between py-2 border-b border-[#E7EAF0]">
+                  <span className="text-xs text-[#697386]">Company</span>
+                  <span className="text-xs font-medium text-[#171B26]">
+                    {viewingLead.company || 'Private Entity'}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between py-2 border-b border-[#E7EAF0]">
+                  <span className="text-xs text-[#697386]">Email</span>
+                  {viewingLead.email ? (
+                    <a
+                      href={`mailto:${viewingLead.email}`}
+                      className="text-xs font-medium text-[#3659C9] hover:underline flex items-center space-x-1"
+                    >
+                      <Mail className="w-3.5 h-3.5" />
+                      <span>{viewingLead.email}</span>
+                    </a>
+                  ) : (
+                    <span className="text-xs text-[#9AA2B1]">Not provided</span>
+                  )}
+                </div>
+                <div className="flex items-center justify-between py-2 border-b border-[#E7EAF0]">
+                  <span className="text-xs text-[#697386]">Phone</span>
+                  {viewingLead.phone ? (
+                    <a
+                      href={`tel:${viewingLead.phone}`}
+                      className="text-xs font-medium text-[#3659C9] hover:underline flex items-center space-x-1"
+                    >
+                      <Phone className="w-3.5 h-3.5" />
+                      <span>{viewingLead.phone}</span>
+                    </a>
+                  ) : (
+                    <span className="text-xs text-[#9AA2B1]">Not provided</span>
+                  )}
+                </div>
+                <div className="flex items-center justify-between py-2">
+                  <span className="text-xs text-[#697386]">Source</span>
+                  <span className="text-xs font-medium text-[#171B26]">{viewingLead.source}</span>
                 </div>
               </div>
             </div>
-          </div>
-        )}
+          )}
+        </SlideOverDrawer>
 
         {/* In-UI Confirmation Dialog */}
         <ConfirmDialog

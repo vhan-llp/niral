@@ -22,6 +22,13 @@ import {
 import { useWorkspace } from '../../../components/providers/workspace-provider';
 import { toast } from '../../../lib/stores/toast-store';
 import { ToastContainer } from '../../../components/ui/toast-container';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '../../../components/ui/select';
 
 interface OrgOverviewRow {
   id: string;
@@ -863,22 +870,26 @@ export default function SuperAdminOverviewPage() {
             <form onSubmit={handleSaveInviteEdit} className="space-y-4 text-sm">
               <div>
                 <label className="block text-xs font-medium mb-1">Status</label>
-                <select
+                <Select
                   value={editingInvite.status}
-                  onChange={(e) =>
+                  onValueChange={(val) =>
                     setEditingInvite({
                       ...editingInvite,
-                      status: e.target.value as CreationInviteRow['status'],
+                      status: val as CreationInviteRow['status'],
                     })
                   }
                   disabled={editingInvite.status === 'used'}
-                  className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs"
                 >
-                  <option value="pending">Pending (Active)</option>
-                  <option value="revoked">Revoked</option>
-                  <option value="expired">Expired</option>
-                  {editingInvite.status === 'used' && <option value="used">Used</option>}
-                </select>
+                  <SelectTrigger className="h-8">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="pending">Pending (Active)</SelectItem>
+                    <SelectItem value="revoked">Revoked</SelectItem>
+                    <SelectItem value="expired">Expired</SelectItem>
+                    {editingInvite.status === 'used' && <SelectItem value="used">Used</SelectItem>}
+                  </SelectContent>
+                </Select>
               </div>
               <div>
                 <label className="block text-xs font-medium mb-1">Allowed Apps</label>

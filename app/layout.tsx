@@ -2,7 +2,6 @@ import type { Metadata } from 'next';
 import { Inter, Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
 import { WorkspaceProvider } from '../components/providers/workspace-provider';
-import { SmoothScrollProvider } from '../components/providers/smooth-scroll-provider';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -39,11 +38,9 @@ export default function RootLayout({
   return (
     <html lang="en" className={`h-full antialiased ${inter.variable} ${plusJakarta.variable}`}>
       <body className="min-h-full flex flex-col bg-slate-50 text-slate-900 font-sans">
-        <SmoothScrollProvider>
-          <WorkspaceProvider>
-            {children}
-          </WorkspaceProvider>
-        </SmoothScrollProvider>
+        <WorkspaceProvider>
+          {children}
+        </WorkspaceProvider>
       </body>
     </html>
   );

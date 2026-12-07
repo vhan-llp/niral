@@ -1,12 +1,14 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { Cpu, Plus, ShieldCheck, Sparkles, Save, X, Trash2, Edit2 } from 'lucide-react';
+import { Cpu, Plus, ShieldCheck, Save, X, Trash2, Edit2 } from 'lucide-react';
 import { HrmShell, HrmAccessRestricted } from '../../../components/layout/hrm-shell';
 import { useWorkspace } from '../../../components/providers/workspace-provider';
 import { createClient } from '../../../lib/supabase/client';
 import { toast } from '../../../lib/stores/toast-store';
 import { hasPermission, canAccessHrmManagement } from '../../../lib/permissions';
+import { PageHeader } from '../../../components/ui/page-header';
+import { Button } from '../../../components/ui/button';
 
 const LEAVE_ORDER: Record<string, number> = {
   CL: 1,
@@ -357,39 +359,35 @@ export default function HrmSettingsPage() {
         <HrmAccessRestricted description="HRM Policy & Device Settings are only accessible to Owners, Admins, and HR." />
       ) : (
       <>
-      <div className="p-6 max-w-5xl mx-auto space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight">HRM Policy & Device Settings</h1>
-            <p className="text-sm text-muted-foreground">
-              Custom working hours, leave entitlements, and Bio Park B100 devices for{' '}
-              <strong>{currentOrg?.name}</strong>
-            </p>
-          </div>
-          {isAdmin && (
-            <div className="flex flex-wrap items-center gap-2">
-              {isVhanOrg && (
-                <button
-                  type="button"
-                  onClick={handleSeedDefaultPolicy}
-                  disabled={seeding}
-                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-border bg-card text-xs font-medium hover:bg-muted disabled:opacity-50 cursor-pointer"
+      <div className="space-y-5">
+        <PageHeader
+          title="HRM Policy & Device Settings"
+          description={`Custom working hours, leave entitlements, and Bio Park B100 devices for ${currentOrg?.name || 'Workspace'}`}
+          actions={
+            isAdmin ? (
+              <>
+                {isVhanOrg && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleSeedDefaultPolicy}
+                    disabled={seeding}
+                  >
+                    {seeding ? 'Applying...' : 'Load VHAN Standard Policy'}
+                  </Button>
+                )}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleSyncBalances}
+                  disabled={syncingBalances}
                 >
-                  <Sparkles className="w-3.5 h-3.5 text-primary" />
-                  {seeding ? 'Applying...' : 'Load VHAN Standard Policy'}
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={handleSyncBalances}
-                disabled={syncingBalances}
-                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-border bg-card text-xs font-medium hover:bg-muted disabled:opacity-50 cursor-pointer"
-              >
-                {syncingBalances ? 'Syncing...' : 'Sync Member Balances'}
-              </button>
-            </div>
-          )}
-        </div>
+                  {syncingBalances ? 'Syncing...' : 'Sync Member Balances'}
+                </Button>
+              </>
+            ) : null
+          }
+        />
 
         {/* Working Policy (View Mode by default, Edit Mode on button click) */}
         <form onSubmit={handleSavePolicy} className="rounded-xl border border-border bg-card p-5 space-y-4">
@@ -858,7 +856,7 @@ export default function HrmSettingsPage() {
                 />
               </div>
 
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="block text-xs font-medium mb-1">Short Code</label>
                   <input
@@ -912,7 +910,7 @@ export default function HrmSettingsPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="block text-xs font-medium mb-1">Days / Year</label>
                   <input

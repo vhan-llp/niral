@@ -416,7 +416,7 @@ export default function TasksPage() {
 
   return (
     <AppShell>
-      <div className="space-y-6 max-w-5xl">
+      <div className="space-y-5">
         {/* Top Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
@@ -432,7 +432,7 @@ export default function TasksPage() {
             {canCreateTask && (
               <button
                 onClick={() => handleOpenCreateTask()}
-                className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-md bg-[#3659C9] hover:bg-[#2B47A1] text-white text-[13px] font-medium shadow-xs transition-colors"
+                className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-md bg-[#0A0D14] hover:bg-[#1E2433] text-white text-[13px] font-medium transition-colors cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 <span>New Task</span>
@@ -447,8 +447,8 @@ export default function TasksPage() {
             onClick={() => setTaskFilter('pending')}
             className={`p-3.5 rounded-lg border transition-all cursor-pointer ${
               taskFilter === 'pending'
-                ? 'bg-blue-50/50 border-[#3659C9] ring-1 ring-[#3659C9] shadow-xs'
-                : 'bg-white border-[#E7EAF0] shadow-xs hover:border-[#BAC0CE]'
+                ? 'bg-white border-[#0A0D14] ring-1 ring-[#0A0D14]'
+                : 'bg-white border-[#E6E8EC] hover:border-[#C7D0DF]'
             }`}
           >
             <div className="flex items-center space-x-3">
@@ -479,7 +479,7 @@ export default function TasksPage() {
                 <CheckCircle2 className="w-4 h-4" />
               </div>
               <div>
-                <p className="text-[11px] font-medium uppercase tracking-wider text-[#047857]">Completed Place</p>
+                <p className="text-[11px] font-medium uppercase tracking-wider text-[#047857]">Completed</p>
                 {isWorkspaceLoading || isTasksLoading ? (
                   <div className="h-6 w-12 bg-slate-200/80 rounded animate-pulse mt-1" />
                 ) : (
@@ -843,7 +843,7 @@ export default function TasksPage() {
                 <button
                   type="submit"
                   disabled={isSavingTask}
-                  className="px-4 py-2 text-[13px] font-medium text-white bg-[#3659C9] hover:bg-[#2B47A1] rounded-md shadow-xs transition-colors flex items-center space-x-1 disabled:opacity-50"
+                  className="px-4 py-2 text-[13px] font-medium text-white bg-[#0A0D14] hover:bg-[#1E2433] rounded-md shadow-xs transition-colors flex items-center space-x-1 disabled:opacity-50"
                 >
                   {isSavingTask && <Loader2 className="w-3.5 h-3.5 animate-spin mr-1" />}
                   <span>{editingTask ? 'Save Changes' : 'Create Task'}</span>

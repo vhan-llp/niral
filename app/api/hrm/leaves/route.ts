@@ -139,7 +139,10 @@ export async function POST(req: NextRequest) {
       while (cur <= end) {
         const jsDay = cur.getDay(); // 0=Sun..6=Sat
         const isoDay = jsDay === 0 ? 7 : jsDay; // 1=Mon..7=Sun
-        const iso = cur.toISOString().slice(0, 10);
+        const yyyy = cur.getFullYear();
+        const mm = String(cur.getMonth() + 1).padStart(2, '0');
+        const dd = String(cur.getDate()).padStart(2, '0');
+        const iso = `${yyyy}-${mm}-${dd}`;
         if (countSandwich || (workDaysSet.has(isoDay) && !holidaySet.has(iso))) {
           workingDays += 1;
         }
@@ -369,7 +372,39 @@ export async function PATCH(req: NextRequest) {
     const year = new Date(leaveReq.start_date).getFullYear();
     const days = Number(leaveReq.total_days);
 
-    // Update balance atomically on approval or cancellation of an approved request
+    // Update leave request FIRST with an optimistic status lock so concurrent calls cannot double-mutate balances
+    let updateQuery = admin
+      .from('hrm_leave_requests')
+      .update({
+        status,
+        reviewed_by: status === 'cancelled' ? leaveReq.reviewed_by : actor.id,
+        reviewed_at: status === 'cancelled' ? leaveReq.reviewed_at : new Date().toISOString(),
+        review_note: reviewNote ?? leaveReq.review_note,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', requestId);
+
+    if (status === 'cancelled') {
+      updateQuery = updateQuery.in('status', ['pending', 'approved']);
+    } else {
+      updateQuery = updateQuery.eq('status', 'pending');
+    }
+
+    const { data: updatedRow, error: updateErr } = await updateQuery
+      .select('id')
+      .maybeSingle();
+
+    if (updateErr) {
+      return NextResponse.json({ error: updateErr.message }, { status: 500 });
+    }
+    if (!updatedRow) {
+      return NextResponse.json(
+        { error: 'Unable to update leave request (already reviewed or permission denied).' },
+        { status: 409 }
+      );
+    }
+
+    // Update balance only after the leave request status transition succeeded
     if (status === 'approved' || (status === 'cancelled' && leaveReq.status === 'approved')) {
       const delta = status === 'approved' ? days : -days;
       const { data: bal } = await admin
@@ -406,29 +441,6 @@ export async function PATCH(req: NextRequest) {
           advance_borrowed_days: leaveReq.is_advance_credit ? days : 0,
         });
       }
-    }
-
-    const { data: updatedRow, error: updateErr } = await admin
-      .from('hrm_leave_requests')
-      .update({
-        status,
-        reviewed_by: status === 'cancelled' ? leaveReq.reviewed_by : actor.id,
-        reviewed_at: status === 'cancelled' ? leaveReq.reviewed_at : new Date().toISOString(),
-        review_note: reviewNote ?? leaveReq.review_note,
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', requestId)
-      .select('id')
-      .maybeSingle();
-
-    if (updateErr) {
-      return NextResponse.json({ error: updateErr.message }, { status: 500 });
-    }
-    if (!updatedRow) {
-      return NextResponse.json(
-        { error: 'Unable to update leave request (permission or RLS policy denied update).' },
-        { status: 403 }
-      );
     }
 
     // Notify requester when their leave/WFH request is approved or rejected

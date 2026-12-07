@@ -51,8 +51,8 @@ export default function AppLauncherPage() {
   const isDisabled = Boolean((currentOrg as any)?.is_disabled);
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col">
-      <header className="border-b border-border px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+    <div className="min-h-screen bg-[#FAFAFA] text-[#0A0D14] flex flex-col">
+      <header className="border-b border-[#E6E8EC] bg-white px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
         <Link href="/" className="flex items-center gap-3 group">
           <img
             src="/niral-icon.png"
@@ -81,7 +81,7 @@ export default function AppLauncherPage() {
               Super Admin
             </Link>
           )}
-          <div className="w-56">
+          <div className="w-40 sm:w-56">
             <OrganizationSwitcher />
           </div>
           <button
@@ -98,17 +98,16 @@ export default function AppLauncherPage() {
       <main className="flex-1 max-w-4xl w-full mx-auto px-6 py-12">
         <div className="mb-8">
           {isLoading ? (
-            <div className="h-6 w-40 rounded-full bg-slate-200/80 animate-pulse mb-3" />
+            <div className="h-4 w-36 rounded bg-slate-200/80 animate-pulse mb-2" />
           ) : (
-            <div className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground bg-muted px-2.5 py-1 rounded-full mb-3">
-              <Building2 className="w-3.5 h-3.5" />
+            <p className="text-xs font-medium text-[#697386] mb-1">
               {currentOrg?.name ?? 'No workspace selected'}
-            </div>
+            </p>
           )}
-          <h1 className="text-2xl font-semibold tracking-tight">
-            What would you like to work on today?
+          <h1 className="text-2xl font-semibold tracking-tight text-[#171B26]">
+            Applications
           </h1>
-          <p className="text-sm text-muted-foreground mt-1">
+          <p className="text-sm text-[#697386] mt-1">
             Select an application enabled for your workspace.
           </p>
         </div>
@@ -174,26 +173,28 @@ export default function AppLauncherPage() {
                 <Link
                   key={app.slug}
                   href={app.base_path}
-                  className="group rounded-xl border border-border bg-card p-6 hover:border-primary/50 hover:shadow-sm transition-all flex flex-col justify-between"
+                  className="group rounded-lg border border-[#E6E8EC] bg-white p-5 hover:border-[#0A0D14] transition-colors flex flex-col justify-between"
                 >
                   <div>
                     <div
-                      className={`w-10 h-10 rounded-lg flex items-center justify-center mb-4 shadow-sm ${getAppTileClass(
+                      className={`w-9 h-9 rounded-md flex items-center justify-center mb-3.5 ${getAppTileClass(
                         app.slug
                       )}`}
                     >
-                      <Icon className="w-5 h-5" />
+                      <Icon className="w-4 h-4" />
                     </div>
-                    <h2 className="text-lg font-semibold">{app.name}</h2>
+                    <h2 className="text-base font-semibold text-[#0A0D14]">
+                      {app.slug === 'hrm' ? 'Niral People' : app.slug === 'crm' ? 'Niral CRM' : app.name}
+                    </h2>
                     {app.description && (
-                      <p className="text-sm text-muted-foreground mt-1">
+                      <p className="text-[13px] text-[#646B7A] mt-1">
                         {app.description}
                       </p>
                     )}
                   </div>
-                  <div className="mt-5 inline-flex items-center gap-1.5 text-sm font-medium text-primary">
-                    Open app
-                    <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+                  <div className="mt-4 inline-flex items-center gap-1.5 text-xs font-medium text-[#0A0D14]">
+                    Open
+                    <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
                   </div>
                 </Link>
               );

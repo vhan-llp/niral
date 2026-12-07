@@ -1,7 +1,9 @@
 'use client';
 
 import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
+import { MotionConfig } from 'framer-motion';
 import { CRMService, invalidateCRMCache } from '../../lib/services/crm-service';
+import { invalidateAppCache } from '../../lib/services/app-service';
 import { useOrganizationStore } from '../../lib/stores/organization-store';
 import { UserProfile, Organization, MemberRole, MemberStatus } from '../../lib/types/crm';
 import { isSuperAdmin } from '../../lib/permissions';
@@ -18,7 +20,7 @@ interface WorkspaceContextType {
   isSwitchingOrg: boolean;
   switchingOrgName: string | null;
   setCurrentOrg: (org: Organization, role: MemberRole, status: MemberStatus) => void;
-  switchOrganization: (orgId: string) => Promise<void>;
+  switchOrganization: (orgId: string, options?: { redirectTo?: string }) => Promise<void>;
   refreshWorkspace: (silent?: boolean, preferredOrgId?: string) => Promise<void>;
   signOut: () => Promise<void>;
 
@@ -211,20 +213,17 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
           }
         }
 
-        // CRITICAL: If the user ALREADY has a chosen organization (in store or storage)
-        // and that organization still exists in memberships, NEVER switch to another organization on its own!
-        // But if that organization no longer exists in any memberships (e.g. deleted), clean it up!
         if (!targetMembership && (activeOrg?.id || storedOrgId)) {
           const orgStillExists = userMemberships.some((m) => m.organization.id === (activeOrg?.id || storedOrgId));
-          if (!orgStillExists) {
-            reset();
+          if (orgStillExists) {
+            return;
           }
-          return;
+          reset();
         }
 
-        // ONLY if there is NO active organization recorded anywhere (e.g. brand new user login),
-        // pick the first available organization
-        if (!targetMembership && !targetId && approvedMemberships.length > 0) {
+        // If no valid active organization is selected yet (brand new login or old org removed),
+        // pick the first available approved organization
+        if (!targetMembership && approvedMemberships.length > 0) {
           targetMembership = approvedMemberships[0];
         }
 
@@ -292,7 +291,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  const switchOrganization = async (orgId: string) => {
+  const switchOrganization = async (orgId: string, options?: { redirectTo?: string }) => {
     let membership = memberships.find((m) => m.organization.id === orgId);
 
     // If not in local store yet, fetch fresh memberships directly from Supabase
@@ -316,8 +315,9 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     setIsSwitchingOrg(true);
     setSwitchingOrgName(membership.organization.name);
 
-    // Invalidate CRM cache so the dashboard and modules load exclusively fresh data for the new organization
+    // Invalidate CRM & App caches so the dashboard and modules load fresh data for the new organization
     invalidateCRMCache();
+    invalidateAppCache();
 
     // Instant switch in Zustand store & cookie
     setCurrentOrg(membership.organization, membership.role, membership.status);
@@ -325,23 +325,25 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     // Focus active multi-org scope strictly on this selected organization
     setSelectedOrgIds([orgId]);
 
-    // Land on the dashboard of the newly chosen organization
-    router.push('/crm/dashboard');
+    // Land on the requested path or default dashboard of the newly chosen organization
+    router.push(options?.redirectTo ?? '/crm/dashboard');
 
     setTimeout(() => {
       setIsSwitchingOrg(false);
       setSwitchingOrgName(null);
-    }, 400);
+    }, 150);
   };
 
   const signOut = async () => {
     await CRMService.signOut();
+    invalidateAppCache();
     reset();
     setCurrentUser(null);
     router.push('/auth/login');
   };
 
   return (
+    <MotionConfig reducedMotion="user">
     <WorkspaceContext.Provider
       value={{
         currentUser,
@@ -349,7 +351,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         currentRole,
         currentStatus,
         memberships,
-        isLoading: !isInitialized || isLoading,
+        isLoading: (!isInitialized && !currentOrg) || (isLoading && !currentOrg),
         isSwitchingOrg,
         switchingOrgName,
         setCurrentOrg,
@@ -370,6 +372,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     >
       {children}
     </WorkspaceContext.Provider>
+    </MotionConfig>
   );
 }
 

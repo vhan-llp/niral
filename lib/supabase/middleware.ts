@@ -51,6 +51,8 @@ export async function updateSession(request: NextRequest) {
 
     const isAuthPage =
       request.nextUrl.pathname.startsWith('/auth') ||
+      request.nextUrl.pathname.startsWith('/onboarding') ||
+      request.nextUrl.pathname.startsWith('/api') ||
       request.nextUrl.pathname === '/login' ||
       request.nextUrl.pathname === '/register' ||
       request.nextUrl.pathname === '/forgot-password' ||

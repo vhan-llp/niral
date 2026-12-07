@@ -79,15 +79,16 @@ export function OrganizationSwitcher({ isCollapsed = false }: OrganizationSwitch
   }, [isOpen]);
 
   const handleSwitchOrg = async (orgId: string) => {
-    if (orgId === currentOrg?.id && pathname === '/crm/dashboard') {
+    if (orgId === currentOrg?.id && (pathname === '/crm/dashboard' || pathname === '/apps')) {
       setIsOpen(false);
       return;
     }
     setSwitchingOrgId(orgId);
     try {
-      await switchOrganization(orgId);
+      await switchOrganization(orgId, {
+        redirectTo: pathname === '/apps' ? '/apps' : '/crm/dashboard',
+      });
       setIsOpen(false);
-      router.push('/crm/dashboard');
     } catch (err: any) {
       toast.error(err.message || 'Failed to switch workspace');
     } finally {

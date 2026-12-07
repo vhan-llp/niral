@@ -9,6 +9,7 @@ import { hasPermission } from '../../../lib/permissions';
 import { toast } from '../../../lib/stores/toast-store';
 import { ConfirmDialog } from '../../../components/ui/confirm-dialog';
 import { KanbanSkeleton } from '../../../components/ui/skeleton';
+import { SlideOverDrawer } from '../../../components/ui/drawer';
 import {
   BarChart3,
   Plus,
@@ -583,7 +584,7 @@ export default function DealsPage() {
           {canCreate && (
             <button
               onClick={handleOpenCreateModal}
-              className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-md bg-[#3659C9] hover:bg-[#2B47A1] text-white text-[13px] font-medium shadow-xs transition-colors"
+              className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-md bg-[#0A0D14] hover:bg-[#1E2433] text-white text-[13px] font-medium shadow-xs transition-colors"
             >
               <Plus className="w-4 h-4" />
               <span>New Deal</span>
@@ -1440,7 +1441,7 @@ export default function DealsPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 text-[13px] font-medium text-white bg-[#3659C9] hover:bg-[#2B47A1] rounded-md shadow-xs transition-colors"
+                  className="px-4 py-2 text-[13px] font-medium text-white bg-[#0A0D14] hover:bg-[#1E2433] rounded-md shadow-xs transition-colors"
                 >
                   {editingDeal ? 'Save Changes' : 'Create Deal'}
                 </button>
@@ -1450,40 +1451,56 @@ export default function DealsPage() {
         </div>
       )}
 
-      {/* Modal: View & Manage Deal Actions */}
-      {viewingDeal && (
-        <div className="fixed inset-0 bg-[#171B26]/40 backdrop-blur-[2px] flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl shadow-[0_12px_36px_rgba(0,0,0,0.15)] border border-[#E7EAF0] max-w-lg w-full max-h-[85vh] flex flex-col overflow-hidden animate-in fade-in-50 zoom-in-95 duration-150">
-            <div className="px-6 py-4 border-b border-[#E7EAF0] flex items-center justify-between flex-shrink-0 bg-[#F8FAFC]">
-              <div>
-                <h3 className="font-semibold text-[#171B26] text-base">{viewingDeal.title}</h3>
-                <p className="text-[12px] text-[#697386] mt-0.5">
-                  {viewingDeal.organization?.name || 'Organization Deal'}
-                </p>
-              </div>
-              <div className="flex items-center space-x-2">
-                {canUpdate && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      handleOpenEditModal(viewingDeal);
-                    }}
-                    className="inline-flex items-center space-x-1.5 px-3 py-1.5 text-xs font-semibold rounded-md bg-white hover:bg-slate-50 border border-[#E7EAF0] text-[#171B26] shadow-2xs transition-colors cursor-pointer"
-                  >
-                    <Edit className="w-3.5 h-3.5 text-[#3659C9]" />
-                    <span>Edit Deal</span>
-                  </button>
-                )}
+      {/* Slide-Over Drawer: View & Manage Deal Actions */}
+      <SlideOverDrawer
+        open={Boolean(viewingDeal)}
+        onClose={() => setViewingDeal(null)}
+        title={viewingDeal?.title ?? ''}
+        subtitle={viewingDeal?.organization?.name || 'Deal Details'}
+        headerActions={
+          viewingDeal && canUpdate ? (
+            <button
+              type="button"
+              onClick={() => handleOpenEditModal(viewingDeal)}
+              className="inline-flex items-center space-x-1.5 px-3 py-1.5 text-xs font-medium rounded-md bg-white hover:bg-[#F1F3F7] border border-[#E7EAF0] text-[#171B26] transition-colors cursor-pointer"
+            >
+              <Edit className="w-3.5 h-3.5 text-[#3659C9]" />
+              <span>Edit Deal</span>
+            </button>
+          ) : null
+        }
+        footer={
+          viewingDeal ? (
+            <div className="w-full flex items-center justify-between">
+              {canDelete ? (
                 <button
-                  onClick={() => setViewingDeal(null)}
-                  className="text-[#697386] hover:text-[#171B26] p-1.5 rounded-md hover:bg-[#F1F3F7] transition-colors"
+                  type="button"
+                  onClick={() => {
+                    const id = viewingDeal.id;
+                    setViewingDeal(null);
+                    handleDelete(id);
+                  }}
+                  className="text-xs text-[#B91C1C] hover:underline font-medium flex items-center space-x-1"
                 >
-                  <X className="w-4 h-4" />
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Delete Deal</span>
                 </button>
-              </div>
+              ) : (
+                <span />
+              )}
+              <button
+                type="button"
+                onClick={() => setViewingDeal(null)}
+                className="px-3.5 py-1.5 text-xs font-medium text-[#171B26] bg-white border border-[#E7EAF0] hover:bg-[#F1F3F7] rounded-md transition-colors"
+              >
+                Close
+              </button>
             </div>
-
-            <div className="p-6 space-y-4 overflow-y-auto flex-1 no-scrollbar">
+          ) : null
+        }
+      >
+        {viewingDeal && (
+          <div className="space-y-4">
                 {/* Key Metrics Grid */}
                 <div className="grid grid-cols-2 gap-3 p-3.5 bg-[#F7F8FA] rounded-lg border border-[#E7EAF0]">
                   <div>
@@ -1649,7 +1666,7 @@ export default function DealsPage() {
                             setIsSavingDealTask(false);
                           }
                         }}
-                        className="px-2.5 py-1.5 text-xs font-medium bg-[#3659C9] text-white rounded hover:bg-[#2B47A1] transition-colors disabled:opacity-50"
+                        className="px-2.5 py-1.5 text-xs font-medium bg-[#0A0D14] text-white rounded hover:bg-[#1E2433] transition-colors disabled:opacity-50"
                       >
                         Add
                       </button>
@@ -1767,36 +1784,9 @@ export default function DealsPage() {
                     </div>
                   </div>
                 )}
-              </div>
-
-              <div className="px-6 py-4 bg-[#F8FAFC] border-t border-[#E7EAF0] flex items-center justify-between flex-shrink-0">
-                {canDelete ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const id = viewingDeal.id;
-                      setViewingDeal(null);
-                      handleDelete(id);
-                    }}
-                    className="text-xs text-[#B91C1C] hover:underline font-medium flex items-center space-x-1"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    <span>Delete Deal</span>
-                  </button>
-                ) : (
-                  <span />
-                )}
-                <button
-                  type="button"
-                  onClick={() => setViewingDeal(null)}
-                  className="px-3.5 py-1.5 text-xs font-medium text-[#171B26] bg-white border border-[#E7EAF0] hover:bg-[#F1F3F7] rounded-md transition-colors"
-                >
-                  Close
-                </button>
-              </div>
-            </div>
           </div>
         )}
+      </SlideOverDrawer>
 
         {/* In-UI Confirmation Dialog */}
         <ConfirmDialog

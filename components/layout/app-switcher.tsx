@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation';
 import { Check } from 'lucide-react';
 import { useWorkspace } from '../providers/workspace-provider';
 import { getAvailableAppsForMember, NiralApp } from '../../lib/services/app-service';
-import { getAppIcon, getAppTileClass } from '../ui/app-icon';
+import { AppIcon, getAppTileClass } from '../ui/app-icon';
 
 export function AppSwitcher({
   collapsed = false,
@@ -38,13 +38,19 @@ export function AppSwitcher({
         setOpen(false);
       }
     }
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') setOpen(false);
+    }
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
   }, []);
 
   const currentApp =
     apps.find((a) => pathname.startsWith(`/${a.slug}`)) ?? apps[0];
-  const CurrentIcon = getAppIcon(currentApp?.slug ?? currentApp?.icon);
 
   return (
     <div ref={ref} className="relative shrink-0">
@@ -60,7 +66,7 @@ export function AppSwitcher({
         aria-label="Switch Niral App"
       >
         <span className="flex items-center gap-2 min-w-0">
-          <CurrentIcon className="w-4 h-4 shrink-0 text-primary" />
+          <AppIcon slugOrIcon={currentApp?.slug ?? currentApp?.icon} className="w-4 h-4 shrink-0 text-primary" />
           {!iconOnly && !collapsed && (
             <span className="truncate">{currentApp?.name ?? 'CRM'}</span>
           )}
@@ -68,7 +74,7 @@ export function AppSwitcher({
       </button>
 
       {open && (
-        <div className="absolute left-0 top-full mt-2 w-64 rounded-xl border border-border bg-popover text-popover-foreground shadow-xl p-2.5 z-50">
+        <div className="absolute left-0 top-full mt-2 w-64 rounded-lg border border-[#E7EAF0] bg-white text-[#171B26] shadow-lg p-2.5 z-50">
           <div className="px-1.5 pb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center justify-between">
             <span>Your Apps</span>
             <Link
@@ -82,7 +88,6 @@ export function AppSwitcher({
 
           <div className="grid grid-cols-2 gap-2">
             {apps.map((app) => {
-              const Icon = getAppIcon(app.slug);
               const isActive = currentApp?.slug === app.slug;
               return (
                 <Link
@@ -103,7 +108,7 @@ export function AppSwitcher({
                       app.slug
                     )}`}
                   >
-                    <Icon className="w-4 h-4" />
+                    <AppIcon slugOrIcon={app.slug} className="w-4 h-4" />
                   </div>
                   <span className="text-xs font-medium">{app.name}</span>
                 </Link>
