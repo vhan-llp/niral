@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useWorkspace } from '../components/providers/workspace-provider';
 import {
@@ -119,6 +119,14 @@ const SUITE_APPS: SuiteApp[] = [
 export default function RootLandingPage() {
   const { currentUser, isLoading } = useWorkspace();
   const [filter, setFilter] = useState<AppFilter>('all');
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const showLoading = !mounted || isLoading;
+  const activeUser = mounted ? currentUser : null;
 
   const liveApps = SUITE_APPS.filter((a) => a.isLive);
   const upcomingApps = SUITE_APPS.filter((a) => !a.isLive);
@@ -157,15 +165,15 @@ export default function RootLandingPage() {
           </nav>
 
           <div className="flex items-center space-x-3">
-            {isLoading ? (
+            {showLoading ? (
               <div className="flex items-center space-x-3 animate-pulse">
                 <div className="hidden sm:block h-8 w-16 rounded-md bg-slate-200/80" />
                 <div className="h-9 w-28 rounded-lg bg-slate-200/90" />
               </div>
-            ) : currentUser ? (
+            ) : activeUser ? (
               <div className="flex items-center space-x-3">
                 <span className="hidden lg:inline-block text-xs font-medium text-[#697386] bg-[#F7F8FA] border border-[#E5E8EF] px-2.5 py-1 rounded-md">
-                  {currentUser.email}
+                  {activeUser.email}
                 </span>
                 <Link
                   href="/apps"
@@ -216,10 +224,10 @@ export default function RootLandingPage() {
 
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
                   <Link
-                    href={currentUser ? '/apps' : '/onboarding?from=/'}
+                    href={activeUser ? '/apps' : '/onboarding?from=/'}
                     className="inline-flex items-center justify-center space-x-2 px-6 py-3.5 rounded-lg bg-[#3659C9] hover:bg-[#2B47A1] text-white text-sm font-semibold shadow-md shadow-[#3659C9]/20 transition-all hover:-translate-y-0.5"
                   >
-                    <span>{currentUser ? 'Open App Launcher' : 'Sign In to Workspace'}</span>
+                    <span>{activeUser ? 'Open App Launcher' : 'Sign In to Workspace'}</span>
                     <ArrowRight className="w-4 h-4" strokeWidth={2} />
                   </Link>
                   <a
@@ -775,10 +783,10 @@ export default function RootLandingPage() {
 
             <div className="flex flex-wrap items-center gap-3">
               <Link
-                href={currentUser ? '/apps' : '/onboarding?from=/'}
+                href={activeUser ? '/apps' : '/onboarding?from=/'}
                 className="inline-flex items-center space-x-2 px-6 py-3 rounded-lg bg-white hover:bg-blue-50 text-[#243A80] text-sm font-bold shadow-sm transition-colors"
               >
-                <span>{currentUser ? 'Open App Launcher' : 'Sign In to Niral'}</span>
+                <span>{activeUser ? 'Open App Launcher' : 'Sign In to Niral'}</span>
                 <ArrowRight className="w-4 h-4" strokeWidth={2} />
               </Link>
               <Link
