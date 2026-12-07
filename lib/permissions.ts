@@ -73,6 +73,22 @@ const ROLE_PERMISSIONS: Record<MemberRole, Permission[]> = {
     'crm:tasks:delete',
     'crm:activities:create',
   ],
+  HR: [
+    'members:view',
+    'members:invite',
+    'members:manage_roles',
+    'join_requests:review',
+    'crm:read',
+    'crm:contacts:create',
+    'crm:contacts:update',
+    'crm:leads:create',
+    'crm:leads:update',
+    'crm:deals:create',
+    'crm:deals:update',
+    'crm:tasks:create',
+    'crm:tasks:update',
+    'crm:activities:create',
+  ],
   Manager: [
     'members:view',
     'members:invite',
@@ -92,6 +108,19 @@ const ROLE_PERMISSIONS: Record<MemberRole, Permission[]> = {
     'crm:activities:create',
   ],
   Employee: [
+    'members:view',
+    'crm:read',
+    'crm:contacts:create',
+    'crm:contacts:update',
+    'crm:leads:create',
+    'crm:leads:update',
+    'crm:deals:create',
+    'crm:deals:update',
+    'crm:tasks:create',
+    'crm:tasks:update',
+    'crm:activities:create',
+  ],
+  Intern: [
     'members:view',
     'crm:read',
     'crm:contacts:create',
@@ -187,5 +216,17 @@ export function isBharatPlay(org?: { id?: string; name?: string; slug?: string }
   const name = (org.name || '').toLowerCase();
   if (name.includes('bharat play')) return true;
   return false;
+}
+
+export function canAccessHrmManagement(
+  role?: string | null,
+  status?: string | null,
+  allowManager: boolean = true
+): boolean {
+  if (status !== 'approved') return false;
+  const r = (role ?? '').toLowerCase();
+  return allowManager
+    ? ['owner', 'admin', 'hr', 'manager'].includes(r)
+    : ['owner', 'admin', 'hr'].includes(r);
 }
 

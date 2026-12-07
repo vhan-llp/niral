@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useWorkspace } from '../providers/workspace-provider';
 import { usePathname } from 'next/navigation';
+import { getEnabledOrgIdsForApp } from '../../lib/services/app-service';
 import {
   CheckCircle,
   Clock,
@@ -43,8 +44,31 @@ export function Header({ onOpenMobileSidebar }: HeaderProps) {
   const pathname = usePathname();
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [showHeaderOrgMenu, setShowHeaderOrgMenu] = useState(false);
+  const [appOrgIds, setAppOrgIds] = useState<Set<string> | null>(null);
   const userMenuRef = useRef<HTMLDivElement>(null);
   const headerOrgRef = useRef<HTMLDivElement>(null);
+
+  const isHrmContext =
+    pathname.startsWith('/hrm') ||
+    ((pathname === '/team' || pathname === '/settings') &&
+      typeof window !== 'undefined' &&
+      sessionStorage.getItem('niral_active_app') === 'hrm');
+  const activeApp: 'crm' | 'hrm' = isHrmContext ? 'hrm' : 'crm';
+
+  useEffect(() => {
+    const ids = memberships.filter((m) => m.status === 'approved').map((m) => m.organization.id);
+    if (ids.length === 0) {
+      setAppOrgIds(new Set());
+      return;
+    }
+    let active = true;
+    getEnabledOrgIdsForApp(activeApp, ids).then((set) => {
+      if (active) setAppOrgIds(set);
+    });
+    return () => {
+      active = false;
+    };
+  }, [memberships, activeApp]);
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -143,7 +167,11 @@ export function Header({ onOpenMobileSidebar }: HeaderProps) {
 
                 <div className="max-h-60 overflow-y-auto space-y-0.5 py-1">
                   {memberships
-                    .filter((m) => m.status === 'approved')
+                    .filter(
+                      (m) =>
+                        m.status === 'approved' &&
+                        (appOrgIds === null || appOrgIds.has(m.organization.id))
+                    )
                     .map((m) => {
                       const isChecked = effectiveOrgIds.includes(m.organization.id);
                       return (

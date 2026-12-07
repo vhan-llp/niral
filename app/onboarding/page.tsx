@@ -4,6 +4,7 @@ import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useWorkspace } from '../../components/providers/workspace-provider';
 import { CRMService } from '../../lib/services/crm-service';
+import { setOrgAppEnabled } from '../../lib/services/app-service';
 import { createClient } from '../../lib/supabase/client';
 import { isSuperAdmin } from '../../lib/permissions';
 import { OrganizationCreationInvite } from '../../lib/types/crm';
@@ -65,7 +66,7 @@ function OnboardingContent() {
     }
     // 3. Fallback: If user has an active organization, go to its dashboard:
     if (currentOrg) {
-      router.push('/dashboard');
+      router.push('/crm/dashboard');
       return;
     }
     // 4. Default fallback: landing page:
@@ -83,6 +84,20 @@ function OnboardingContent() {
 
   // Organization Selection & Creation State (after user is logged in)
   const [step, setStep] = useState<'select' | 'create'>(initialStep);
+  const initialApp = searchParams.get('app');
+  const [selectedApps, setSelectedApps] = useState<{ crm: boolean; hrm: boolean }>({
+    crm: initialApp !== 'hrm',
+    hrm: initialApp === 'hrm',
+  });
+
+  useEffect(() => {
+    const appParam = searchParams.get('app');
+    if (appParam === 'hrm') {
+      setSelectedApps({ crm: false, hrm: true });
+    } else if (appParam === 'crm') {
+      setSelectedApps({ crm: true, hrm: false });
+    }
+  }, [searchParams]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [selectingOrgId, setSelectingOrgId] = useState<string | null>(null);
   const [filterQuery, setFilterQuery] = useState('');
@@ -93,12 +108,72 @@ function OnboardingContent() {
   const [canCreateOrg, setCanCreateOrg] = useState(false);
   const [hasOrgInvite, setHasOrgInvite] = useState(false);
   const [checkingOrgPermission, setCheckingOrgPermission] = useState(true);
+
+  // User's own workspace/app access request state
+  const [ownRequests, setOwnRequests] = useState<any[]>([]);
+  const [reqOrgName, setReqOrgName] = useState('');
+  const [reqApps, setReqApps] = useState<{ crm: boolean; hrm: boolean }>({
+    crm: initialApp !== 'hrm',
+    hrm: initialApp === 'hrm',
+  });
+  const [reqNote, setReqNote] = useState('');
+  const [submittingAppReq, setSubmittingAppReq] = useState(false);
+
+  const loadOwnRequests = async () => {
+    try {
+      const res = await fetch('/api/admin/app-requests');
+      if (!res.ok) return;
+      const json = await res.json();
+      setOwnRequests(json.requests ?? []);
+    } catch {}
+  };
+
+  useEffect(() => {
+    if (currentUser) loadOwnRequests();
+  }, [currentUser]);
+
+  const handleSubmitAppRequest = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const requested_apps: string[] = [];
+    if (reqApps.crm) requested_apps.push('crm');
+    if (reqApps.hrm) requested_apps.push('hrm');
+    if (!reqOrgName.trim() || requested_apps.length === 0) {
+      toast.error('Enter an organization name and select CRM, HRM, or both.');
+      return;
+    }
+    setSubmittingAppReq(true);
+    try {
+      const res = await fetch('/api/admin/app-requests', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          organization_name: reqOrgName.trim(),
+          requested_apps,
+          note: reqNote.trim(),
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Failed to submit request');
+      toast.success('Access request sent to Super Admin!');
+      setReqOrgName('');
+      setReqNote('');
+      loadOwnRequests();
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to submit request');
+    } finally {
+      setSubmittingAppReq(false);
+    }
+  };
   const [orgCreationLimitReached, setOrgCreationLimitReached] = useState(false);
+  const [invitedAllowedApps, setInvitedAllowedApps] = useState<string[] | null>(null);
 
   // Super Admin Org Creation Invite Modal State
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteNote, setInviteNote] = useState('');
+  const [inviteTargetApp, setInviteTargetApp] = useState<'crm' | 'hrm' | 'suite'>(
+    initialApp === 'hrm' ? 'hrm' : 'crm'
+  );
   const [isSendingInvite, setIsSendingInvite] = useState(false);
   const [inviteSuccessLink, setInviteSuccessLink] = useState<string | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
@@ -119,10 +194,37 @@ function OnboardingContent() {
     const evaluatePermissions = async () => {
       setCheckingOrgPermission(true);
       const res = await CRMService.canUserCreateOrganization(currentUser.email, currentUser.id);
+      let allowedAppsFromInvite: string[] | null = null;
+
+      if (!res.isSuperAdmin && res.allowed && currentUser.email) {
+        try {
+          const supabase = createClient();
+          const { data: inv } = await supabase
+            .from('organization_creation_invites')
+            .select('allowed_apps')
+            .ilike('email', currentUser.email.trim())
+            .eq('status', 'pending')
+            .order('created_at', { ascending: false })
+            .limit(1)
+            .maybeSingle();
+
+          if (inv?.allowed_apps && Array.isArray(inv.allowed_apps) && inv.allowed_apps.length > 0) {
+            allowedAppsFromInvite = inv.allowed_apps;
+          }
+        } catch {}
+      }
+
       if (isMounted) {
         setCanCreateOrg(res.allowed);
         setHasOrgInvite(!res.isSuperAdmin && res.allowed);
         setOrgCreationLimitReached(res.reason === 'limit_reached');
+        setInvitedAllowedApps(allowedAppsFromInvite);
+        if (allowedAppsFromInvite) {
+          setSelectedApps({
+            crm: allowedAppsFromInvite.includes('crm'),
+            hrm: allowedAppsFromInvite.includes('hrm'),
+          });
+        }
         setCheckingOrgPermission(false);
       }
     };
@@ -172,7 +274,8 @@ function OnboardingContent() {
     try {
       const invite = await CRMService.createOrganizationCreationInvite(inviteEmail, inviteNote);
       toast.success(`Invitation created for ${inviteEmail}!`);
-      const link = `${window.location.origin}/onboarding?mode=signup&email=${encodeURIComponent(invite.email)}`;
+      const appQuery = inviteTargetApp === 'suite' ? '' : `&app=${inviteTargetApp}`;
+      const link = `${window.location.origin}/onboarding?mode=signup&email=${encodeURIComponent(invite.email)}${appQuery}`;
       setInviteSuccessLink(link);
       setInviteEmail('');
       setInviteNote('');
@@ -257,7 +360,13 @@ function OnboardingContent() {
       if (!res.ok) {
         // If it is a 4xx validation or wrong credentials error, display user-friendly message
         if (res.status === 400 || res.status === 401 || res.status === 422) {
-          setAuthError(result.error || 'Authentication failed. Please verify your credentials.');
+          const errMsg = String(result.error || 'Authentication failed. Please verify your credentials.');
+          if (authMode === 'signup' && errMsg.toLowerCase().includes('already registered')) {
+            setAuthMode('signin');
+            setAuthError('This email already has a Niral account. Please sign in with your password (or use Forgot Password) to accept your invite.');
+          } else {
+            setAuthError(errMsg);
+          }
           return;
         }
 
@@ -311,7 +420,10 @@ function OnboardingContent() {
       } catch (fallbackErr: any) {
         const raw = (fallbackErr?.message || primaryErr?.message || '').toLowerCase();
         let msg = 'Authentication failed. Please verify your credentials.';
-        if (raw.includes('fetch failed') || raw.includes('failed to fetch') || raw.includes('network') || raw.includes('timeout')) {
+        if (raw.includes('already registered')) {
+          setAuthMode('signin');
+          msg = 'This email already has a Niral account. Please sign in with your password (or use Forgot Password) to accept your invite.';
+        } else if (raw.includes('fetch failed') || raw.includes('failed to fetch') || raw.includes('network') || raw.includes('timeout')) {
           msg = 'Connection to authentication server timed out. Please check your internet connection and try again.';
         } else if (raw.includes('invalid login credentials') || raw.includes('invalid credentials')) {
           msg = 'Incorrect email or password. Please verify your credentials.';
@@ -329,7 +441,7 @@ function OnboardingContent() {
     setSelectingOrgId(orgId);
     try {
       await switchOrganization(orgId);
-      router.push('/dashboard');
+      router.push('/crm/dashboard');
     } catch (err: any) {
       toast.error(err.message || 'Failed to switch organization');
     } finally {
@@ -343,6 +455,10 @@ function OnboardingContent() {
       setAuthError('Please sign in first to create an organization.');
       return;
     }
+    if (!selectedApps.crm && !selectedApps.hrm) {
+      toast.error('Please select at least one application (CRM or HRM).');
+      return;
+    }
     setIsSubmitting(true);
     try {
       const slug = createData.slug || createData.name.toLowerCase().replace(/[^a-z0-9]/g, '-');
@@ -351,11 +467,24 @@ function OnboardingContent() {
         slug,
       });
 
+      if (selectedApps.hrm) {
+        await setOrgAppEnabled(organization.id, 'hrm', true);
+      }
+      if (!selectedApps.crm) {
+        await setOrgAppEnabled(organization.id, 'crm', false);
+      }
+
       setCurrentOrg(organization, 'Owner', 'approved');
       await refreshWorkspace(true, organization.id);
 
       toast.success(`Organization "${createData.name}" created!`);
-      router.replace('/dashboard');
+      if (selectedApps.crm && selectedApps.hrm) {
+        router.replace('/apps');
+      } else if (selectedApps.hrm) {
+        router.replace('/hrm');
+      } else {
+        router.replace('/crm/dashboard');
+      }
     } catch (err: any) {
       toast.error(err.message || 'Failed to create organization');
     } finally {
@@ -399,31 +528,84 @@ function OnboardingContent() {
           </Link>
         </div>
 
-        {/* Middle: Compact CRM Overview (No Scrolling) */}
+        {/* Middle: Dynamic App Overview (CRM / HRM / Suite) */}
         <div className="relative z-10 my-auto py-6 space-y-4">
-          <div className="space-y-2">
-            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-white leading-snug">
-              Sales velocity, simplified.
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-400 leading-relaxed font-normal">
-              A streamlined CRM built for clarity and speed. Manage inbound leads, track deals through active stages, and connect follow-up tasks in one workspace.
-            </p>
-          </div>
-
-          <div className="space-y-2 pt-2 text-xs text-slate-300">
-            <div className="flex items-center space-x-2.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-blue-400 flex-shrink-0" />
-              <span>Full-cycle lead qualification & contact tracking</span>
-            </div>
-            <div className="flex items-center space-x-2.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 flex-shrink-0" />
-              <span>Stage-based deal pipelines with value summaries</span>
-            </div>
-            <div className="flex items-center space-x-2.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-purple-400 flex-shrink-0" />
-              <span>Contextual tasks linked to leads, contacts & deals</span>
-            </div>
-          </div>
+          {selectedApps.hrm && !selectedApps.crm ? (
+            <>
+              <div className="space-y-2">
+                <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-white leading-snug">
+                  People & leave ops, simplified.
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-400 leading-relaxed font-normal">
+                  A unified HRM built for clarity and compliance. Manage employee leave & WFH requests, biometric attendance, and company working policies in one workspace.
+                </p>
+              </div>
+              <div className="space-y-2 pt-2 text-xs text-slate-300">
+                <div className="flex items-center space-x-2.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-blue-400 flex-shrink-0" />
+                  <span>Automated CL, SL, EL & WFH balances with half-day rules</span>
+                </div>
+                <div className="flex items-center space-x-2.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 flex-shrink-0" />
+                  <span>Cloud biometric attendance sync & shortfall detection</span>
+                </div>
+                <div className="flex items-center space-x-2.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-purple-400 flex-shrink-0" />
+                  <span>Manager approvals & organization holiday calendars</span>
+                </div>
+              </div>
+            </>
+          ) : !initialApp || (selectedApps.crm && selectedApps.hrm) ? (
+            <>
+              <div className="space-y-2">
+                <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-white leading-snug">
+                  One platform. Every business app.
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-400 leading-relaxed font-normal">
+                  Niral brings your company&apos;s CRM, HRM, and operations together under one encrypted workspace—switch between apps without logging in again.
+                </p>
+              </div>
+              <div className="space-y-2 pt-2 text-xs text-slate-300">
+                <div className="flex items-center space-x-2.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-blue-400 flex-shrink-0" />
+                  <span>Niral CRM: leads, contacts, deal pipelines & tasks</span>
+                </div>
+                <div className="flex items-center space-x-2.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 flex-shrink-0" />
+                  <span>Niral HRM: leave policies, WFH & biometric attendance</span>
+                </div>
+                <div className="flex items-center space-x-2.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-purple-400 flex-shrink-0" />
+                  <span>Unified multi-tenant workspaces & role governance</span>
+                </div>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="space-y-2">
+                <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-white leading-snug">
+                  Sales velocity, simplified.
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-400 leading-relaxed font-normal">
+                  A streamlined CRM built for clarity and speed. Manage inbound leads, track deals through active stages, and connect follow-up tasks in one workspace.
+                </p>
+              </div>
+              <div className="space-y-2 pt-2 text-xs text-slate-300">
+                <div className="flex items-center space-x-2.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-blue-400 flex-shrink-0" />
+                  <span>Full-cycle lead qualification & contact tracking</span>
+                </div>
+                <div className="flex items-center space-x-2.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 flex-shrink-0" />
+                  <span>Stage-based deal pipelines with value summaries</span>
+                </div>
+                <div className="flex items-center space-x-2.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-purple-400 flex-shrink-0" />
+                  <span>Contextual tasks linked to leads, contacts & deals</span>
+                </div>
+              </div>
+            </>
+          )}
         </div>
 
         {/* Bottom: Clean Infrastructure Statement */}
@@ -493,9 +675,31 @@ function OnboardingContent() {
 
               {/* Error Banner */}
               {authError && (
-                <div className="p-3 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-xs text-[#B91C1C] flex items-start space-x-2">
-                  <div className="w-1.5 h-1.5 rounded-full bg-[#B91C1C] mt-1.5 flex-shrink-0" />
-                  <span>{authError}</span>
+                <div className="p-3 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-xs text-[#B91C1C] space-y-2">
+                  <div className="flex items-start space-x-2">
+                    <div className="w-1.5 h-1.5 rounded-full bg-[#B91C1C] mt-1.5 flex-shrink-0" />
+                    <span>{authError}</span>
+                  </div>
+                  {authError.includes('already has a Niral account') && authEmail.trim() && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const supabase = createClient();
+                        const { error } = await supabase.auth.resetPasswordForEmail(
+                          authEmail.trim().toLowerCase(),
+                          { redirectTo: `${window.location.origin}/auth/forgot-password` }
+                        );
+                        if (error) {
+                          toast.error(error.message);
+                        } else {
+                          toast.success(`Password setup/reset email sent to ${authEmail.trim()}`);
+                        }
+                      }}
+                      className="inline-flex items-center px-3 py-1.5 rounded-md bg-white border border-[#FECACA] text-[#B91C1C] font-semibold hover:bg-red-50 cursor-pointer"
+                    >
+                      Send Password Setup / Reset Email
+                    </button>
+                  )}
                 </div>
               )}
 
@@ -613,7 +817,9 @@ function OnboardingContent() {
                   <div>
                     <h1 className="text-xl font-bold text-[#171B26] tracking-tight">Select Workspace</h1>
                     <p className="text-xs text-[#697386] mt-1">
-                      Choose an organization to launch Niral CRM, or set up a new company workspace.
+                      {selectedApps.hrm && !selectedApps.crm
+                        ? 'Choose an organization to launch Niral People (HRM), or set up a new company workspace.'
+                        : 'Choose an organization to launch Niral CRM, or set up a new company workspace.'}
                     </p>
                   </div>
 
@@ -777,18 +983,107 @@ function OnboardingContent() {
                         </div>
                       </div>
                     ) : (
-                      <div className="p-3.5 rounded-xl bg-[#F7F8FA] border border-[#E7EAF0] text-xs text-[#697386] flex items-start space-x-2.5">
-                        <Shield className={`w-4 h-4 mt-0.5 flex-shrink-0 ${orgCreationLimitReached ? 'text-[#3659C9]' : 'text-[#9AA2B1]'}`} />
-                        <div>
-                          <span className="font-semibold text-[#171B26] block">
-                            {orgCreationLimitReached ? 'Organization Creation Limit (1/1)' : 'Organization Creation Restricted'}
-                          </span>
-                          <span className="mt-0.5 block leading-relaxed">
-                            {orgCreationLimitReached
-                              ? 'You have already created 1 organization of your own. You can still join multiple already existing organizations if invited by their team.'
-                              : 'Only platform Super Admins or users specifically invited by a Super Admin can create new company workspaces.'}
-                          </span>
-                        </div>
+                      <div className="space-y-4">
+                        <form
+                          onSubmit={handleSubmitAppRequest}
+                          className="p-4 rounded-xl bg-[#F7F8FA] border border-[#E7EAF0] space-y-3"
+                        >
+                          <div className="flex items-start space-x-2.5">
+                            <Shield className="w-4 h-4 mt-0.5 flex-shrink-0 text-[#3659C9]" />
+                            <div>
+                              <span className="font-semibold text-xs text-[#171B26] block">
+                                Request Organization & App Access
+                              </span>
+                              <span className="text-[11px] text-[#697386] block mt-0.5">
+                                Ask the platform Super Admin to set up your company workspace for CRM, HRM, or both.
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <input
+                              type="text"
+                              required
+                              placeholder="Company / Organization Name *"
+                              value={reqOrgName}
+                              onChange={(e) => setReqOrgName(e.target.value)}
+                              className="w-full text-xs rounded-lg border border-[#BAC0CE] bg-white px-3 py-2 focus:border-[#3659C9] focus:outline-none"
+                            />
+                            <input
+                              type="text"
+                              placeholder="Note (Optional)"
+                              value={reqNote}
+                              onChange={(e) => setReqNote(e.target.value)}
+                              className="w-full text-xs rounded-lg border border-[#BAC0CE] bg-white px-3 py-2 focus:border-[#3659C9] focus:outline-none"
+                            />
+                          </div>
+
+                          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                            <div className="flex items-center gap-4 text-xs font-medium text-[#171B26]">
+                              <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                                <input
+                                  type="checkbox"
+                                  checked={reqApps.crm}
+                                  onChange={(e) =>
+                                    setReqApps((a) => ({ ...a, crm: e.target.checked }))
+                                  }
+                                />
+                                <span>Niral CRM</span>
+                              </label>
+                              <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                                <input
+                                  type="checkbox"
+                                  checked={reqApps.hrm}
+                                  onChange={(e) =>
+                                    setReqApps((a) => ({ ...a, hrm: e.target.checked }))
+                                  }
+                                />
+                                <span>Niral HRM</span>
+                              </label>
+                            </div>
+                            <button
+                              type="submit"
+                              disabled={submittingAppReq}
+                              className="px-4 py-1.5 rounded-lg bg-[#3659C9] hover:bg-[#2B47A1] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                            >
+                              {submittingAppReq ? 'Submitting...' : 'Request Access'}
+                            </button>
+                          </div>
+                        </form>
+
+                        {ownRequests.length > 0 && (
+                          <div className="space-y-1.5">
+                            <div className="text-[11px] font-semibold uppercase tracking-wider text-[#697386]">
+                              Your Submitted Requests
+                            </div>
+                            {ownRequests.map((r) => (
+                              <div
+                                key={r.id}
+                                className="flex items-center justify-between px-3 py-2 rounded-lg border border-[#E7EAF0] bg-white text-xs"
+                              >
+                                <div>
+                                  <span className="font-semibold text-[#171B26]">
+                                    {r.organization_name}
+                                  </span>
+                                  <span className="text-[#697386] ml-2">
+                                    ({(r.requested_apps || []).join(', ').toUpperCase()})
+                                  </span>
+                                </div>
+                                <span
+                                  className={`px-2 py-0.5 rounded-full text-[11px] font-medium capitalize ${
+                                    r.status === 'approved'
+                                      ? 'bg-emerald-50 text-emerald-700'
+                                      : r.status === 'rejected'
+                                        ? 'bg-red-50 text-red-700'
+                                        : 'bg-amber-50 text-amber-700'
+                                  }`}
+                                >
+                                  {r.status}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
@@ -896,6 +1191,59 @@ function OnboardingContent() {
                       label="Company Brand Logo (Optional)"
                     />
 
+                    <div>
+                      <div className="flex items-center justify-between mb-1.5">
+                        <label className="block text-xs font-semibold text-[#171B26]">
+                          Applications to Enable *
+                        </label>
+                        {invitedAllowedApps && (
+                          <span className="text-[11px] text-[#3659C9] font-medium">
+                            Authorized: {invitedAllowedApps.map((a) => a.toUpperCase()).join(' & ')}
+                          </span>
+                        )}
+                      </div>
+                      <div className="grid grid-cols-2 gap-2.5">
+                        <label
+                          className={`flex items-center space-x-2.5 p-3 rounded-lg border text-xs font-medium transition-colors ${
+                            invitedAllowedApps && !invitedAllowedApps.includes('crm')
+                              ? 'border-[#E7EAF0] bg-slate-50 text-[#9AA2B1] opacity-60 cursor-not-allowed'
+                              : selectedApps.crm
+                                ? 'border-[#3659C9] bg-blue-50/60 text-[#171B26] cursor-pointer'
+                                : 'border-[#E7EAF0] text-[#697386] cursor-pointer'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            disabled={Boolean(invitedAllowedApps && !invitedAllowedApps.includes('crm'))}
+                            checked={selectedApps.crm}
+                            onChange={(e) =>
+                              setSelectedApps((s) => ({ ...s, crm: e.target.checked }))
+                            }
+                          />
+                          <span>Niral CRM</span>
+                        </label>
+                        <label
+                          className={`flex items-center space-x-2.5 p-3 rounded-lg border text-xs font-medium transition-colors ${
+                            invitedAllowedApps && !invitedAllowedApps.includes('hrm')
+                              ? 'border-[#E7EAF0] bg-slate-50 text-[#9AA2B1] opacity-60 cursor-not-allowed'
+                              : selectedApps.hrm
+                                ? 'border-[#3659C9] bg-blue-50/60 text-[#171B26] cursor-pointer'
+                                : 'border-[#E7EAF0] text-[#697386] cursor-pointer'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            disabled={Boolean(invitedAllowedApps && !invitedAllowedApps.includes('hrm'))}
+                            checked={selectedApps.hrm}
+                            onChange={(e) =>
+                              setSelectedApps((s) => ({ ...s, hrm: e.target.checked }))
+                            }
+                          />
+                          <span>Niral HRM</span>
+                        </label>
+                      </div>
+                    </div>
+
                     <div className="pt-4 border-t border-[#E7EAF0] flex items-center justify-end space-x-2">
                       {approvedMemberships.length > 0 && (
                         <button
@@ -912,7 +1260,7 @@ function OnboardingContent() {
                         className="px-5 py-2.5 text-xs font-semibold text-white bg-[#3659C9] hover:bg-[#2B47A1] rounded-lg shadow-xs transition-colors flex items-center space-x-1.5 disabled:opacity-50"
                       >
                         {isSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                        <span>{isSubmitting ? 'Creating Workspace...' : 'Create & Launch CRM'}</span>
+                        <span>{isSubmitting ? 'Creating Workspace...' : 'Create & Launch Workspace'}</span>
                       </button>
                     </div>
                   </form>
@@ -949,9 +1297,17 @@ function OnboardingContent() {
               </button>
             </div>
 
-            <p className="text-xs text-[#697386] leading-relaxed">
-              Grant an email address exclusive authorization to create and own a new company workspace. Only Super Admins and authorized invitees can create organizations.
-            </p>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs text-[#697386] leading-relaxed">
+                Grant an email address exclusive authorization to create and own a new company workspace.
+              </p>
+              <Link
+                href="/admin/requests"
+                className="shrink-0 text-[11px] font-semibold text-[#3659C9] hover:underline"
+              >
+                Manage All Orgs →
+              </Link>
+            </div>
 
             <form onSubmit={handleSendCreationInvite} className="space-y-3">
               <div>
@@ -964,6 +1320,30 @@ function OnboardingContent() {
                   onChange={(e) => setInviteEmail(e.target.value)}
                   className="w-full text-xs px-3 py-2 rounded-lg border border-[#BAC0CE] focus:border-[#3659C9] focus:outline-none"
                 />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#171B26] mb-1">Target Application</label>
+                <div className="grid grid-cols-3 gap-2">
+                  {[
+                    { id: 'crm', label: 'Niral CRM' },
+                    { id: 'hrm', label: 'Niral People (HRM)' },
+                    { id: 'suite', label: 'Both Apps' },
+                  ].map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setInviteTargetApp(opt.id as 'crm' | 'hrm' | 'suite')}
+                      className={`py-2 px-2.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
+                        inviteTargetApp === opt.id
+                          ? 'bg-[#EEF2FF] border-[#3659C9] text-[#3659C9]'
+                          : 'bg-white border-[#E7EAF0] text-[#697386] hover:bg-slate-50'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               <div>
@@ -1014,45 +1394,6 @@ function OnboardingContent() {
                 </div>
               </div>
             )}
-
-            <div className="pt-3 border-t border-[#E7EAF0] space-y-2">
-              <h4 className="text-xs font-bold text-[#171B26]">Active Creation Invites</h4>
-              {isLoadingInvitesList ? (
-                <div className="p-4 text-center text-xs text-[#697386]">
-                  <Loader2 className="w-4 h-4 animate-spin mx-auto mb-1 text-[#3659C9]" />
-                  Loading invitations...
-                </div>
-              ) : creationInvitesList.length === 0 ? (
-                <p className="text-xs text-[#697386] italic">No creation invitations sent yet.</p>
-              ) : (
-                <div className="max-h-48 overflow-y-auto space-y-1.5 pr-1">
-                  {creationInvitesList.map((inv) => (
-                    <div
-                      key={inv.id}
-                      className="p-2.5 rounded-lg border border-[#E7EAF0] bg-[#F7F8FA] flex items-center justify-between text-xs"
-                    >
-                      <div className="min-w-0 pr-2">
-                        <div className="font-semibold text-[#171B26] truncate">{inv.email}</div>
-                        <div className="text-[10px] text-[#697386] truncate">
-                          {inv.note ? `${inv.note} • ` : ''}
-                          Status: <span className={inv.status === 'pending' ? 'text-blue-600 font-medium' : inv.status === 'used' ? 'text-emerald-600 font-medium' : 'text-slate-500'}>{inv.status}</span>
-                        </div>
-                      </div>
-                      {inv.status === 'pending' && (
-                        <button
-                          type="button"
-                          onClick={() => handleRevokeInvite(inv.id)}
-                          className="p-1 text-slate-400 hover:text-red-600 rounded transition-colors cursor-pointer"
-                          title="Revoke invitation"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
           </div>
         </div>
       )}

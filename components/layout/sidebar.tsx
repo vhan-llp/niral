@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { OrganizationSwitcher } from './organization-switcher';
+import { AppSwitcher } from './app-switcher';
 import {
   LayoutDashboard,
   Users2,
@@ -42,6 +43,7 @@ export function Sidebar({
 
   useEffect(() => {
     try {
+      sessionStorage.setItem('niral_active_app', 'crm');
       const saved = localStorage.getItem('niral_sidebar_pinned');
       if (saved !== null) {
         setIsPinned(saved === 'true');
@@ -64,17 +66,17 @@ export function Sidebar({
   const isBharatPlayOrg = isBharatPlay(currentOrg);
 
   const navigation = [
-    { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
-    { name: 'Contacts', href: '/contacts', icon: Users2 },
-    { name: 'Leads', href: '/leads', icon: Target },
+    { name: 'Dashboard', href: '/crm/dashboard', icon: LayoutDashboard },
+    { name: 'Contacts', href: '/crm/contacts', icon: Users2 },
+    { name: 'Leads', href: '/crm/leads', icon: Target },
     ...(isBharatPlayOrg
       ? [
-          { name: 'Registrations', href: '/registrations', icon: Ticket },
-          { name: 'Orders', href: '/orders', icon: Package },
+          { name: 'Registrations', href: '/crm/registrations', icon: Ticket },
+          { name: 'Orders', href: '/crm/orders', icon: Package },
         ]
       : []),
-    { name: 'Deals', href: '/deals', icon: BarChart3 },
-    { name: 'Tasks', href: '/tasks', icon: CheckSquare },
+    { name: 'Deals', href: '/crm/deals', icon: BarChart3 },
+    { name: 'Tasks', href: '/crm/tasks', icon: CheckSquare },
     ...(canViewTeam ? [{ name: 'Team', href: '/team', icon: UserCheck }] : []),
     { name: 'Settings', href: '/settings', icon: Settings },
   ];
@@ -99,14 +101,15 @@ export function Sidebar({
           </div>
 
           {/* Workspace Switcher (Collapsed: Logo/Icon button) */}
-          <div className="p-2 border-b border-[#E7EAF0] flex justify-center flex-shrink-0">
+          <div className="p-2 border-b border-[#E7EAF0] flex flex-col items-center gap-1.5 flex-shrink-0">
             <OrganizationSwitcher isCollapsed={true} />
+            <AppSwitcher collapsed={true} />
           </div>
 
           {/* Navigation Items (Icons only with tooltips) */}
           <div className="flex-1 overflow-y-auto px-2 py-2.5 space-y-1">
             {navigation.map((item) => {
-              const isActive = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href));
+              const isActive = pathname === item.href || (item.href !== '/crm/dashboard' && pathname.startsWith(item.href));
               return (
                 <Link
                   key={item.name}
@@ -217,14 +220,17 @@ export function Sidebar({
         </div>
 
         {/* Workspace Switcher Header */}
-        <div className="p-2.5 border-b border-[#E7EAF0] flex-shrink-0">
-          <OrganizationSwitcher isCollapsed={false} />
+        <div className="p-2.5 border-b border-[#E7EAF0] flex items-center gap-1.5 flex-shrink-0">
+          <div className="flex-1 min-w-0">
+            <OrganizationSwitcher isCollapsed={false} />
+          </div>
+          <AppSwitcher iconOnly />
         </div>
 
         {/* Navigation Items */}
         <div className="flex-1 overflow-y-auto px-2.5 py-2.5 space-y-0.5">
           {navigation.map((item) => {
-            const isActive = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href));
+            const isActive = pathname === item.href || (item.href !== '/crm/dashboard' && pathname.startsWith(item.href));
             return (
               <Link
                 key={item.name}

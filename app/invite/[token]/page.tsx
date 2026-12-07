@@ -34,7 +34,7 @@ export default function InviteAcceptancePage() {
       await refreshWorkspace();
       setTimeout(async () => {
         await switchOrganization(organizationId);
-        router.push('/dashboard');
+        router.push('/crm/dashboard');
       }, 1500);
     } catch (err: any) {
       setErrorMsg(err.message || 'Failed to accept invitation');
@@ -109,7 +109,7 @@ export default function InviteAcceptancePage() {
               </button>
 
               <button
-                onClick={() => router.push('/dashboard')}
+                onClick={() => router.push('/crm/dashboard')}
                 className="w-full py-2 text-xs font-medium text-slate-500 hover:text-slate-800 cursor-pointer"
               >
                 Decline or Return to App

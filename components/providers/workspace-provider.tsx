@@ -326,7 +326,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     setSelectedOrgIds([orgId]);
 
     // Land on the dashboard of the newly chosen organization
-    router.push('/dashboard');
+    router.push('/crm/dashboard');
 
     setTimeout(() => {
       setIsSwitchingOrg(false);

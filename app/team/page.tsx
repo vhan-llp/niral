@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { AppShell } from '../../components/layout/app-shell';
+import { PlatformShell as AppShell } from '../../components/layout/platform-shell';
 import { useWorkspace } from '../../components/providers/workspace-provider';
 import { CRMService } from '../../lib/services/crm-service';
 import {
@@ -56,6 +56,18 @@ export default function TeamPage() {
   const [invitations, setInvitations] = useState<OrganizationInvitation[]>([]);
   const [activeTab, setActiveTab] = useState<'members' | 'invitations'>('members');
   const [isLoading, setIsLoading] = useState(true);
+  const [isHrmApp, setIsHrmApp] = useState(false);
+
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const appParam = params.get('app') || sessionStorage.getItem('niral_active_app');
+      setIsHrmApp(appParam === 'hrm');
+    } catch {}
+  }, []);
+
+  const appQuerySuffix = isHrmApp ? '&app=hrm' : '';
+  const appDisplayName = isHrmApp ? 'Niral People (HRM)' : 'CRM';
 
   // Invite Modal
   const [isInviteOpen, setIsInviteOpen] = useState(false);
@@ -80,7 +92,7 @@ export default function TeamPage() {
 
   const router = useRouter();
 
-  const isAuthorized = isSuper || currentRole === 'Owner' || currentRole === 'Admin' || currentRole === 'Manager';
+  const isAuthorized = isSuper || hasPermission(currentRole, currentStatus, 'members:view', currentUser);
   const canManageMembers = isSuper || hasPermission(currentRole, currentStatus, 'members:manage_roles', currentUser);
   const canInvite = isSuper || hasPermission(currentRole, currentStatus, 'members:invite', currentUser);
 
@@ -93,7 +105,9 @@ export default function TeamPage() {
       const targetOrgIds = effectiveOrgIds.length > 0 ? effectiveOrgIds : (currentOrg ? [currentOrg.id] : []);
       const [memberList, invList] = await Promise.all([
         CRMService.getOrganizationMembers(effectiveOrgIds),
-        CRMService.getOrganizationInvitations(targetOrgIds, isSuper),
+        canInvite || canManageMembers
+          ? CRMService.getOrganizationInvitations(targetOrgIds, isSuper)
+          : Promise.resolve([]),
       ]);
       setMembers(memberList);
       setInvitations(invList);
@@ -106,7 +120,7 @@ export default function TeamPage() {
 
   useEffect(() => {
     if (!isWorkspaceLoading && currentRole && !isAuthorized) {
-      router.replace('/dashboard');
+      router.replace('/crm/dashboard');
     }
   }, [currentRole, isWorkspaceLoading, isAuthorized, router]);
 
@@ -217,7 +231,7 @@ export default function TeamPage() {
       const targetOrg = memberships.find((m) => m.organization.id === targetOrgId)?.organization || currentOrg;
       const orgName = targetOrg?.name || 'Workspace';
       const mode = res.addedDirectly ? 'signin' : 'signup';
-      const link = `${window.location.origin}/onboarding?mode=${mode}&email=${encodeURIComponent(inviteEmail.trim())}`;
+      const link = `${window.location.origin}/onboarding?mode=${mode}&email=${encodeURIComponent(inviteEmail.trim())}${appQuerySuffix}`;
 
       setCreatedShareLink({
         link,
@@ -255,7 +269,7 @@ export default function TeamPage() {
   };
 
   const handleCopyInviteMessage = (item: { link: string; email: string; role: string; orgName: string }) => {
-    const message = `Hi! You've been invited to join the ${item.orgName} CRM application workspace as ${item.role}.\n\nAccess the CRM application here:\n${item.link}`;
+    const message = `Hi! You've been invited to join the ${item.orgName} ${appDisplayName} application workspace as ${item.role}.\n\nAccess the ${appDisplayName} application here:\n${item.link}`;
     navigator.clipboard.writeText(message);
     setCopiedMessage(true);
     setTimeout(() => setCopiedMessage(false), 2000);
@@ -330,18 +344,20 @@ export default function TeamPage() {
           </div>
         </div>
 
-        {/* Team Onboarding Banner */}
-        <div className="bg-white border border-[#E7EAF0] rounded-lg p-3.5 flex items-start space-x-3 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-          <div className="w-7 h-7 rounded-md bg-[#F0F4FE] text-[#3659C9] flex items-center justify-center flex-shrink-0 mt-0.5">
-            <UserPlus className="w-3.5 h-3.5" />
+        {/* Team Onboarding Banner (only for roles that can invite) */}
+        {canInvite && (
+          <div className="bg-white border border-[#E7EAF0] rounded-lg p-3.5 flex items-start space-x-3 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+            <div className="w-7 h-7 rounded-md bg-[#F0F4FE] text-[#3659C9] flex items-center justify-center flex-shrink-0 mt-0.5">
+              <UserPlus className="w-3.5 h-3.5" />
+            </div>
+            <div className="flex-1">
+              <h3 className="text-[12px] font-semibold text-[#171B26] uppercase tracking-wider">Zero-Friction Team Onboarding</h3>
+              <p className="text-[12px] text-[#697386] mt-0.5 leading-relaxed">
+                Add colleagues by typing their email. Active users gain immediate access, while new users are pre-attached and automatically see {currentOrg?.name || 'this workspace'} upon sign-up.
+              </p>
+            </div>
           </div>
-          <div className="flex-1">
-            <h3 className="text-[12px] font-semibold text-[#171B26] uppercase tracking-wider">Zero-Friction Team Onboarding</h3>
-            <p className="text-[12px] text-[#697386] mt-0.5 leading-relaxed">
-              Add colleagues by typing their email. Active users gain immediate access, while new users are pre-attached and automatically see {currentOrg?.name || 'this workspace'} upon sign-up.
-            </p>
-          </div>
-        </div>
+        )}
 
         {/* Tab Navigation */}
         <div className="border-b border-[#E7EAF0]">
@@ -357,16 +373,18 @@ export default function TeamPage() {
               <span>Active Members ({members.length})</span>
             </button>
 
-            <button
-              onClick={() => setActiveTab('invitations')}
-              className={`py-2.5 px-1 border-b-2 text-[13px] font-medium transition-colors flex items-center space-x-2 ${activeTab === 'invitations'
-                  ? 'border-[#3659C9] text-[#3659C9] font-semibold'
-                  : 'border-transparent text-[#697386] hover:text-[#171B26]'
-                }`}
-            >
-              <Mail className="w-4 h-4" />
-              <span>Pending Sign-ups ({invitations.length})</span>
-            </button>
+            {(canInvite || canManageMembers) && (
+              <button
+                onClick={() => setActiveTab('invitations')}
+                className={`py-2.5 px-1 border-b-2 text-[13px] font-medium transition-colors flex items-center space-x-2 ${activeTab === 'invitations'
+                    ? 'border-[#3659C9] text-[#3659C9] font-semibold'
+                    : 'border-transparent text-[#697386] hover:text-[#171B26]'
+                  }`}
+              >
+                <Mail className="w-4 h-4" />
+                <span>Pending Sign-ups ({invitations.length})</span>
+              </button>
+            )}
           </nav>
         </div>
 
@@ -384,7 +402,9 @@ export default function TeamPage() {
                     <th className="py-2.5 px-4">Organization Role</th>
                     <th className="py-2.5 px-4">Membership Status</th>
                     <th className="py-2.5 px-4">Joined Date</th>
-                    <th className="py-2.5 px-4 text-right">Actions</th>
+                    {canManageMembers && (
+                      <th className="py-2.5 px-4 text-right">Actions</th>
+                    )}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E7EAF0]">
@@ -451,8 +471,10 @@ export default function TeamPage() {
                           >
                             <option value="Owner">Owner</option>
                             <option value="Admin">Admin</option>
+                            <option value="HR">HR</option>
                             <option value="Manager">Manager</option>
                             <option value="Employee">Employee</option>
+                            <option value="Intern">Intern</option>
                             <option value="Viewer">Viewer</option>
                           </select>
                         ) : (
@@ -461,10 +483,14 @@ export default function TeamPage() {
                               ? 'bg-[#F5F3FF] text-[#5B21B6] border-[#5B21B6]/20'
                               : member.role === 'Admin'
                               ? 'bg-[#F0F4FE] text-[#3659C9] border-[#3659C9]/20'
+                              : member.role === 'HR'
+                              ? 'bg-[#FDF2F8] text-[#BE185D] border-[#BE185D]/20'
                               : member.role === 'Manager'
                               ? 'bg-[#FFFBEB] text-[#B45309] border-[#B45309]/20'
                               : member.role === 'Employee'
                               ? 'bg-[#ECFDF5] text-[#047857] border-[#047857]/20'
+                              : member.role === 'Intern'
+                              ? 'bg-[#ECFEFF] text-[#0E7490] border-[#0E7490]/20'
                               : 'bg-[#F1F3F7] text-[#697386] border-[#E7EAF0]'
                           }`}>
                             {member.role}
@@ -493,34 +519,36 @@ export default function TeamPage() {
                         {member.joined_at ? new Date(member.joined_at).toLocaleDateString() : 'Pending'}
                       </td>
 
-                      <td className="py-3 px-4 text-right">
-                        {canManageMembers && !isSelf && (
-                          <div className="flex items-center justify-end space-x-2">
-                            {member.status === 'approved' ? (
+                      {canManageMembers && (
+                        <td className="py-3 px-4 text-right">
+                          {!isSelf && (
+                            <div className="flex items-center justify-end space-x-2">
+                              {member.status === 'approved' ? (
+                                <button
+                                  onClick={() => handleStatusChange(member.id, memberOrgId, 'suspended')}
+                                  className="text-[12px] text-[#B45309] hover:text-[#92400E] font-medium hover:underline"
+                                >
+                                  Suspend
+                                </button>
+                              ) : (
+                                <button
+                                  onClick={() => handleStatusChange(member.id, memberOrgId, 'approved')}
+                                  className="text-[12px] text-[#047857] hover:text-[#065F46] font-medium hover:underline"
+                                >
+                                  Re-activate
+                                </button>
+                              )}
                               <button
-                                onClick={() => handleStatusChange(member.id, memberOrgId, 'suspended')}
-                                className="text-[12px] text-[#B45309] hover:text-[#92400E] font-medium hover:underline"
+                                onClick={() => handleRemoveMember(member.id, memberOrgId)}
+                                className="text-[#697386] hover:text-[#B91C1C] p-1 rounded hover:bg-[#FEF2F2] transition-colors"
+                                title="Remove member"
                               >
-                                Suspend
+                                <Trash2 className="w-3.5 h-3.5" />
                               </button>
-                            ) : (
-                              <button
-                                onClick={() => handleStatusChange(member.id, memberOrgId, 'approved')}
-                                className="text-[12px] text-[#047857] hover:text-[#065F46] font-medium hover:underline"
-                              >
-                                Re-activate
-                              </button>
-                            )}
-                            <button
-                              onClick={() => handleRemoveMember(member.id, memberOrgId)}
-                              className="text-[#697386] hover:text-[#B91C1C] p-1 rounded hover:bg-[#FEF2F2] transition-colors"
-                              title="Remove member"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        )}
-                      </td>
+                            </div>
+                          )}
+                        </td>
+                      )}
                     </tr>
                   );
                 })
@@ -562,7 +590,7 @@ export default function TeamPage() {
                     </tr>
                   ) : (
                     invitations.map((inv) => {
-                    const inviteUrl = `${window.location.origin}/onboarding?mode=signup&email=${encodeURIComponent(inv.email)}`;
+                    const inviteUrl = `${window.location.origin}/onboarding?mode=signup&email=${encodeURIComponent(inv.email)}${appQuerySuffix}`;
                     return (
                       <tr key={inv.id} className="hover:bg-[#F7F8FA] transition-colors">
                         <td className="py-3 px-4 font-medium text-[#171B26]">
@@ -731,7 +759,7 @@ export default function TeamPage() {
                       </button>
                     </div>
                     <div className="text-[11px] text-slate-700 font-mono whitespace-pre-wrap bg-white p-2.5 rounded-lg border border-[#E7EAF0]">
-                      {`Hi! You've been invited to join the ${createdShareLink.orgName} CRM application workspace as ${createdShareLink.role}.\n\nAccess the CRM application here:\n${createdShareLink.link}`}
+                      {`Hi! You've been invited to join the ${createdShareLink.orgName} ${appDisplayName} application workspace as ${createdShareLink.role}.\n\nAccess the ${appDisplayName} application here:\n${createdShareLink.link}`}
                     </div>
                   </div>
 
@@ -804,9 +832,11 @@ export default function TeamPage() {
                         onChange={(e) => setInviteRole(e.target.value as MemberRole)}
                         className="w-full text-[13px] rounded-md border border-[#E7EAF0] bg-white px-3 py-2 text-[#171B26] focus:outline-none focus:border-[#3659C9] focus:ring-1 focus:ring-[#3659C9] transition-all"
                       >
-                        <option value="Admin">Admin (Full CRM + Member management)</option>
-                        <option value="Manager">Manager (Manage CRM records & assign tasks)</option>
-                        <option value="Employee">Employee (Create & update permitted records)</option>
+                        <option value="Admin">Admin (Full platform + Member management)</option>
+                        <option value="HR">HR (Manage HRM, Attendance, Leave &amp; Team)</option>
+                        <option value="Manager">Manager (Manage team requests &amp; CRM records)</option>
+                        <option value="Employee">Employee (Create &amp; update permitted records)</option>
+                        <option value="Intern">Intern (Limited-term team member)</option>
                         <option value="Viewer">Viewer (Read-only access)</option>
                       </select>
                     </div>
@@ -911,16 +941,16 @@ export default function TeamPage() {
                   <div>
                     <span className="text-[11px] text-[#697386] block">Target Workspace</span>
                     <span className="font-semibold text-[#171B26] truncate block">
-                      {inspectingInvite.organization?.name || currentOrg?.name || 'CRM Workspace'}
+                      {inspectingInvite.organization?.name || currentOrg?.name || `${appDisplayName} Workspace`}
                     </span>
                   </div>
                 </div>
 
                 {/* Direct Link Box */}
                 {(() => {
-                  const shareUrl = `${window.location.origin}/onboarding?mode=signup&email=${encodeURIComponent(inspectingInvite.email)}`;
+                  const shareUrl = `${window.location.origin}/onboarding?mode=signup&email=${encodeURIComponent(inspectingInvite.email)}${appQuerySuffix}`;
                   const orgName = inspectingInvite.organization?.name || currentOrg?.name || 'Workspace';
-                  const readyMessage = `Hi! You've been invited to join the ${orgName} CRM application workspace as ${inspectingInvite.role}.\n\nAccess the CRM application here:\n${shareUrl}`;
+                  const readyMessage = `Hi! You've been invited to join the ${orgName} ${appDisplayName} application workspace as ${inspectingInvite.role}.\n\nAccess the ${appDisplayName} application here:\n${shareUrl}`;
 
                   return (
                     <>

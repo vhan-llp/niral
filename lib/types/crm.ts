@@ -1,4 +1,4 @@
-export type MemberRole = 'Owner' | 'Admin' | 'Manager' | 'Employee' | 'Viewer';
+export type MemberRole = 'Owner' | 'Admin' | 'HR' | 'Manager' | 'Employee' | 'Intern' | 'Viewer';
 
 export type MemberStatus = 'pending' | 'approved' | 'rejected' | 'suspended' | 'revoked';
 

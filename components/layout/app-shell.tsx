@@ -12,11 +12,75 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { currentOrg, currentRole, currentStatus, isLoading, isSwitchingOrg, switchingOrgName } = useWorkspace();
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
-  // Only show initial loading screen if we don't have an organization yet
+  // Only show initial loading skeleton if we don't have an organization yet
   if (isLoading && !currentOrg) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <div className="w-6 h-6 border-2 border-slate-300 border-t-slate-700 rounded-full animate-spin" />
+      <div className="h-screen flex bg-slate-50 overflow-hidden animate-pulse">
+        {/* Sidebar Skeleton */}
+        <aside className="hidden md:flex w-60 flex-col border-r border-slate-200 bg-white p-4 space-y-6">
+          <div className="flex items-center space-x-2.5">
+            <div className="w-7 h-7 rounded-lg bg-slate-200/90" />
+            <div className="h-4 w-20 rounded bg-slate-200/90" />
+          </div>
+          <div className="h-9 w-full rounded-lg bg-slate-200/70" />
+          <div className="space-y-2.5 pt-2">
+            {[1, 2, 3, 4, 5].map((i) => (
+              <div key={i} className="h-8 w-full rounded-lg bg-slate-200/60" />
+            ))}
+          </div>
+        </aside>
+
+        {/* Main Content Skeleton */}
+        <div className="flex-1 flex flex-col min-w-0">
+          <header className="h-14 border-b border-slate-200 bg-white px-6 flex items-center justify-between">
+            <div className="h-4 w-36 rounded bg-slate-200/80" />
+            <div className="flex items-center space-x-3">
+              <div className="h-8 w-24 rounded-lg bg-slate-200/70" />
+              <div className="w-8 h-8 rounded-full bg-slate-200/80" />
+            </div>
+          </header>
+          <main className="flex-1 p-6 lg:p-8 space-y-6">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              {[1, 2, 3, 4].map((i) => (
+                <div key={i} className="h-24 rounded-xl bg-white border border-slate-200/80 p-4 space-y-2.5">
+                  <div className="h-3 w-20 rounded bg-slate-200/80" />
+                  <div className="h-6 w-28 rounded bg-slate-200/90" />
+                </div>
+              ))}
+            </div>
+            <div className="h-72 rounded-xl bg-white border border-slate-200/80 p-6 space-y-4">
+              <div className="h-4 w-44 rounded bg-slate-200/90" />
+              <div className="space-y-3 pt-2">
+                {[1, 2, 3, 4].map((i) => (
+                  <div key={i} className="h-10 w-full rounded-lg bg-slate-100" />
+                ))}
+              </div>
+            </div>
+          </main>
+        </div>
+      </div>
+    );
+  }
+
+  // Handle organization disabled by Super Admin
+  if ((currentOrg as any)?.is_disabled) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50 p-6">
+        <div className="max-w-md w-full bg-white rounded-xl shadow-lg border border-slate-200 p-8 text-center">
+          <div className="w-12 h-12 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto mb-4">
+            <ShieldAlert className="w-6 h-6" />
+          </div>
+          <h2 className="text-xl font-bold text-slate-900 mb-2">Organization Currently Disabled</h2>
+          <p className="text-sm text-slate-600 mb-6">
+            <strong>{currentOrg?.name}</strong> is currently disabled by the platform administrator. Your data is safe—contact Niral support to re-enable access.
+          </p>
+          <Link
+            href="/apps"
+            className="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-slate-900 text-white text-sm font-medium hover:bg-slate-800"
+          >
+            Back to App Launcher
+          </Link>
+        </div>
       </div>
     );
   }
@@ -68,9 +132,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         mobileOpen={mobileSidebarOpen}
         onMobileClose={() => setMobileSidebarOpen(false)}
       />
-      <div className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
+      <div className="flex-1 flex flex-col min-w-0 min-h-0 h-screen overflow-hidden">
         <Header onOpenMobileSidebar={() => setMobileSidebarOpen(true)} />
-        <main className="flex-1 overflow-y-auto p-3.5 sm:p-6 lg:p-8">
+        <main data-lenis-prevent className="flex-1 min-h-0 overflow-y-auto p-3.5 sm:p-6 lg:p-8">
           {children}
         </main>
       </div>

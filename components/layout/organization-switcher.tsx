@@ -20,6 +20,7 @@ import Link from 'next/navigation';
 import { useRouter, usePathname } from 'next/navigation';
 import { toast } from '../../lib/stores/toast-store';
 import { isSuperAdmin } from '../../lib/permissions';
+import { getEnabledOrgIdsForApp } from '../../lib/services/app-service';
 
 interface OrganizationSwitcherProps {
   isCollapsed?: boolean;
@@ -31,10 +32,30 @@ export function OrganizationSwitcher({ isCollapsed = false }: OrganizationSwitch
   const [isOpen, setIsOpen] = useState(false);
   const [switchingOrgId, setSwitchingOrgId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [crmOrgIds, setCrmOrgIds] = useState<Set<string> | null>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
   const pathname = usePathname();
+
+  useEffect(() => {
+    if (!pathname.startsWith('/crm')) {
+      setCrmOrgIds(null);
+      return;
+    }
+    const ids = memberships.filter((m) => m.status === 'approved').map((m) => m.organization.id);
+    if (ids.length === 0) {
+      setCrmOrgIds(new Set());
+      return;
+    }
+    let active = true;
+    getEnabledOrgIdsForApp('crm', ids).then((set) => {
+      if (active) setCrmOrgIds(set);
+    });
+    return () => {
+      active = false;
+    };
+  }, [memberships, pathname]);
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -58,7 +79,7 @@ export function OrganizationSwitcher({ isCollapsed = false }: OrganizationSwitch
   }, [isOpen]);
 
   const handleSwitchOrg = async (orgId: string) => {
-    if (orgId === currentOrg?.id && pathname === '/dashboard') {
+    if (orgId === currentOrg?.id && pathname === '/crm/dashboard') {
       setIsOpen(false);
       return;
     }
@@ -66,7 +87,7 @@ export function OrganizationSwitcher({ isCollapsed = false }: OrganizationSwitch
     try {
       await switchOrganization(orgId);
       setIsOpen(false);
-      router.push('/dashboard');
+      router.push('/crm/dashboard');
     } catch (err: any) {
       toast.error(err.message || 'Failed to switch workspace');
     } finally {
@@ -74,7 +95,9 @@ export function OrganizationSwitcher({ isCollapsed = false }: OrganizationSwitch
     }
   };
 
-  const approvedMemberships = memberships.filter((m) => m.status === 'approved');
+  const approvedMemberships = memberships.filter(
+    (m) => m.status === 'approved' && (crmOrgIds === null || crmOrgIds.has(m.organization.id))
+  );
   const pendingMemberships = memberships.filter((m) => m.status === 'pending');
 
   const filteredApproved = approvedMemberships.filter((item) => {

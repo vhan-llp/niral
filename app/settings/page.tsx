@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { AppShell } from '../../components/layout/app-shell';
+import { PlatformShell as AppShell } from '../../components/layout/platform-shell';
 import { useWorkspace } from '../../components/providers/workspace-provider';
 import { useOrganizationStore } from '../../lib/stores/organization-store';
 import { CRMService } from '../../lib/services/crm-service';
@@ -44,7 +44,7 @@ export default function SettingsPage() {
 
   const isOrgAdminOrOwner = isSuper || currentRole === 'Owner' || currentRole === 'Admin';
   const canEditOrg = isSuper || hasPermission(currentRole, currentStatus, 'org:settings:update', currentUser);
-  const canDeleteOrg = (isSuper || hasPermission(currentRole, currentStatus, 'org:delete', currentUser)) && !isBharatPlay(currentOrg);
+  const canDeleteOrg = currentRole === 'Owner' && currentStatus === 'approved';
 
   // Active Tab state ('personal' | 'company')
   const [activeTab, setActiveTab] = useState<'personal' | 'company'>('personal');

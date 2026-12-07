@@ -13,6 +13,28 @@ const nextConfig: NextConfig = {
         destination: '/auth/register',
         permanent: true,
       },
+      ...[
+        'activities',
+        'bharat-play',
+        'contacts',
+        'dashboard',
+        'deals',
+        'leads',
+        'orders',
+        'registrations',
+        'tasks',
+      ].flatMap((route) => [
+        {
+          source: `/${route}`,
+          destination: `/crm/${route}`,
+          permanent: false,
+        },
+        {
+          source: `/${route}/:path*`,
+          destination: `/crm/${route}/:path*`,
+          permanent: false,
+        },
+      ]),
     ];
   },
 };

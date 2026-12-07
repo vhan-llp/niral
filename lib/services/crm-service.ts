@@ -26,6 +26,17 @@ export interface DashboardRecentRegistration {
   status: string;
   source: string;
   created_at: string;
+  registration_id?: string | null;
+  full_name?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  event_title?: string | null;
+  slot?: string | null;
+  members?: string | null;
+  amount?: number | null;
+  payment_status?: string | null;
+  payment_id?: string | null;
+  notes?: string | null;
   contact?: {
     first_name?: string;
     last_name?: string;
@@ -491,7 +502,7 @@ export const CRMService = {
       message: 'Workspace created successfully with full Owner administrative privileges.',
       type: 'system',
       read: false,
-      link: '/dashboard',
+      link: '/crm/dashboard',
     });
 
     return { organization: org as Organization, member: member as OrganizationMember };
@@ -900,7 +911,7 @@ export const CRMService = {
         message: 'Your request to join has been approved. You can now switch into this workspace.',
         type: 'membership_approved',
         read: false,
-        link: '/dashboard',
+        link: '/crm/dashboard',
       });
     } else {
       await supabase.from('notifications').insert({
@@ -1190,8 +1201,8 @@ export const CRMService = {
       .order('created_at', { ascending: false })
       .limit(6);
     let regQ = supabase
-      .from('leads')
-      .select('id, title, value, status, source, created_at, organization:organizations (id, name, slug, logo_url), contact:converted_contact_id(first_name, last_name, email)')
+      .from('registrations')
+      .select('id, organization_id, registration_id, full_name, email, phone, event_title, slot, members, amount, payment_status, payment_id, source, notes, created_at, organization:organizations (id, name, slug, logo_url)')
       .order('created_at', { ascending: false })
       .limit(6);
     let recentDealsQ = supabase
@@ -1266,8 +1277,30 @@ export const CRMService = {
       wonRevenue,
       recentActivities: [],
       recentRegistrations: (recentRegistrationsData || []).map((r: any) => ({
-        ...r,
-        value: parseNumericValue(r.value),
+        id: r.id,
+        organization_id: r.organization_id,
+        registration_id: r.registration_id,
+        title: r.full_name || 'Attendee',
+        full_name: r.full_name,
+        email: r.email,
+        phone: r.phone,
+        event_title: r.event_title,
+        slot: r.slot,
+        members: r.members,
+        amount: parseNumericValue(r.amount),
+        value: parseNumericValue(r.amount),
+        payment_status: r.payment_status,
+        payment_id: r.payment_id || null,
+        status: r.payment_status === 'PAID' || r.payment_status === 'FREE' ? 'Converted' : r.payment_status || 'Registered',
+        source: r.source || 'Bharat Play Event Registration',
+        notes: r.notes || '',
+        created_at: r.created_at,
+        contact: {
+          first_name: r.full_name?.split(/\s+/)[0] || r.full_name || 'Guest',
+          last_name: r.full_name?.split(/\s+/).slice(1).join(' ') || '',
+          email: r.email || '',
+        },
+        organization: r.organization || null,
       })) as any,
       recentDeals: (recentDealsData || []).map((d: any) => ({
         ...d,
@@ -1993,7 +2026,7 @@ export const CRMService = {
         message: `You were assigned: ${task.title}`,
         type: 'task_assigned',
         read: false,
-        link: '/tasks',
+        link: '/crm/tasks',
       });
     }
 
