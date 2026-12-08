@@ -12,6 +12,7 @@ import { Button } from '../../../components/ui/button';
 import { Input } from '../../../components/ui/input';
 import { StatusBadge } from '../../../components/ui/status-badge';
 import { EmptyState } from '../../../components/ui/empty-state';
+import { ListSkeleton } from '../../../components/ui/skeleton';
 import {
   Select,
   SelectContent,
@@ -169,7 +170,7 @@ export default function HrmHolidaysPage() {
             Holiday Calendar ({year})
           </div>
           {loading ? (
-            <div className="p-6 text-xs text-[#697386]">Loading holidays...</div>
+            <ListSkeleton rows={4} />
           ) : holidays.length === 0 ? (
             <EmptyState
               icon={CalendarDays}

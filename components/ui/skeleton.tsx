@@ -5,9 +5,31 @@ import React from 'react';
 export function Skeleton({ className = '', ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={`animate-pulse rounded-md bg-slate-200/80 ${className}`}
+      className={`niral-shimmer rounded-md ${className}`}
       {...props}
     />
+  );
+}
+
+/**
+ * Minimal Shimmer Row List Skeleton (reusable across Activity, Directory, Attendance, Team Requests)
+ */
+export function ListSkeleton({ rows = 5 }: { rows?: number }) {
+  return (
+    <div className="divide-y divide-[#E6E8EC]">
+      {Array.from({ length: rows }).map((_, idx) => (
+        <div key={idx} className="px-5 py-3.5 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0 flex-1">
+            <Skeleton className="w-8 h-8 rounded-lg shrink-0" />
+            <div className="space-y-1.5 flex-1 max-w-sm">
+              <Skeleton className="h-3.5 w-3/5" />
+              <Skeleton className="h-2.5 w-2/5" />
+            </div>
+          </div>
+          <Skeleton className="h-5 w-16 rounded-full shrink-0" />
+        </div>
+      ))}
+    </div>
   );
 }
 

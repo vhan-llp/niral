@@ -9,6 +9,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from './sheet';
+import { UnsavedChangesBanner, useUnsavedGuard } from './unsaved-guard';
 
 interface SlideOverDrawerProps {
   open: boolean;
@@ -19,6 +20,8 @@ interface SlideOverDrawerProps {
   children: React.ReactNode;
   footer?: React.ReactNode;
   width?: 'md' | 'lg' | 'xl';
+  isDirty?: boolean;
+  onSave?: () => void | Promise<void>;
 }
 
 const WIDTH_CLASSES = {
@@ -36,10 +39,30 @@ export function SlideOverDrawer({
   children,
   footer,
   width = 'lg',
+  isDirty,
+  onSave,
 }: SlideOverDrawerProps) {
+  const {
+    containerRef,
+    showPrompt,
+    attention,
+    saving,
+    canSaveAndLeave,
+    attemptClose,
+    discardAndLeave,
+    stay,
+    saveAndLeave,
+    markDirty,
+  } = useUnsavedGuard({ open, onClose, isDirty, onSave });
+
   return (
-    <Sheet open={open} onOpenChange={(next) => !next && onClose()}>
-      <SheetContent className={WIDTH_CLASSES[width]} onClose={onClose}>
+    <Sheet
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) attemptClose();
+      }}
+    >
+      <SheetContent className={WIDTH_CLASSES[width]} onClose={attemptClose}>
         <SheetHeader className="flex items-start justify-between gap-3 pr-11">
           <div className="min-w-0">
             <SheetTitle className="text-base truncate">{title}</SheetTitle>
@@ -52,7 +75,24 @@ export function SlideOverDrawer({
           )}
         </SheetHeader>
 
-        <div className="flex-1 overflow-y-auto p-5">{children}</div>
+        <UnsavedChangesBanner
+          show={showPrompt}
+          attention={attention}
+          saving={saving}
+          canSaveAndLeave={canSaveAndLeave}
+          onStay={stay}
+          onDiscard={discardAndLeave}
+          onSave={saveAndLeave}
+        />
+
+        <div
+          ref={containerRef}
+          onInputCapture={markDirty}
+          onChangeCapture={markDirty}
+          className="flex-1 overflow-y-auto p-5"
+        >
+          {children}
+        </div>
 
         {footer && (
           <SheetFooter className="flex items-center justify-end gap-2">

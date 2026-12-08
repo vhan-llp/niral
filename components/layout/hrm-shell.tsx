@@ -15,6 +15,7 @@ import {
   Building2,
   Lock,
   Inbox,
+  PieChart,
 } from 'lucide-react';
 import { Sidebar, SidebarNavItem } from './sidebar';
 import { Header } from './header';
@@ -32,6 +33,7 @@ const hrmNav = [
   { name: 'Attendance', href: '/hrm/attendance', icon: Clock, roles: null },
   { name: 'Directory', href: '/hrm/employees', icon: Users, roles: null },
   { name: 'Holidays', href: '/hrm/holidays', icon: CalendarDays, roles: null },
+  { name: 'Reports', href: '/hrm/reports', icon: PieChart, roles: ['owner', 'admin', 'hr', 'manager'] },
   { name: 'Policy Settings', href: '/hrm/settings', icon: Settings, roles: ['owner', 'admin', 'hr'] },
 ];
 

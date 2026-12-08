@@ -3,13 +3,16 @@
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
+  Activity,
   BarChart3,
+  PieChart,
   Building2,
   Calendar,
   CalendarDays,
   CheckSquare,
   Clock,
   LayoutDashboard,
+  Plus,
   Search,
   Settings,
   Target,
@@ -83,20 +86,36 @@ export function CommandMenu({
   const items: CommandItem[] = [
     ...(hasCrm
       ? [
-          { id: 'crm-dash', label: 'CRM Dashboard', group: 'CRM', icon: LayoutDashboard, onSelect: () => go('/crm/dashboard', 'crm') },
-          { id: 'crm-contacts', label: 'Contacts', group: 'CRM', icon: Users2, onSelect: () => go('/crm/contacts', 'crm') },
-          { id: 'crm-leads', label: 'Leads', group: 'CRM', icon: Target, onSelect: () => go('/crm/leads', 'crm') },
-          { id: 'crm-deals', label: 'Deals Pipeline', group: 'CRM', icon: BarChart3, onSelect: () => go('/crm/deals', 'crm') },
-          { id: 'crm-tasks', label: 'Tasks', group: 'CRM', icon: CheckSquare, onSelect: () => go('/crm/tasks', 'crm') },
+          { id: 'act-new-deal', label: 'New Deal', group: 'Quick Actions', icon: Plus, onSelect: () => go('/crm/deals?new=true', 'crm') },
+          { id: 'act-new-contact', label: 'New Contact', group: 'Quick Actions', icon: Plus, onSelect: () => go('/crm/contacts?new=true', 'crm') },
+          { id: 'act-new-activity', label: 'Log Activity Note', group: 'Quick Actions', icon: Activity, onSelect: () => go('/crm/activities', 'crm') },
         ]
       : []),
     ...(hasHrm
       ? [
-          { id: 'hrm-leave', label: 'Leave & WFH', group: 'People', icon: Calendar, onSelect: () => go('/hrm', 'hrm') },
-          { id: 'hrm-requests', label: 'Team Requests', group: 'People', icon: UserCheck, onSelect: () => go('/hrm/team-requests', 'hrm') },
-          { id: 'hrm-attendance', label: 'Attendance', group: 'People', icon: Clock, onSelect: () => go('/hrm/attendance', 'hrm') },
-          { id: 'hrm-employees', label: 'Employees', group: 'People', icon: Users, onSelect: () => go('/hrm/employees', 'hrm') },
-          { id: 'hrm-holidays', label: 'Public Holidays', group: 'People', icon: CalendarDays, onSelect: () => go('/hrm/holidays', 'hrm') },
+          { id: 'act-new-leave', label: 'Request Leave or WFH', group: 'Quick Actions', icon: Plus, onSelect: () => go('/hrm?apply=true', 'hrm') },
+        ]
+      : []),
+    ...(hasCrm
+      ? [
+          { id: 'crm-dash', label: 'CRM Dashboard', group: 'Niral CRM', icon: LayoutDashboard, onSelect: () => go('/crm/dashboard', 'crm') },
+          { id: 'crm-contacts', label: 'Contacts & Companies', group: 'Niral CRM', icon: Users2, onSelect: () => go('/crm/contacts', 'crm') },
+          { id: 'crm-leads', label: 'Leads', group: 'Niral CRM', icon: Target, onSelect: () => go('/crm/leads', 'crm') },
+          { id: 'crm-deals', label: 'Deals Pipeline', group: 'Niral CRM', icon: BarChart3, onSelect: () => go('/crm/deals', 'crm') },
+          { id: 'crm-tasks', label: 'Tasks', group: 'Niral CRM', icon: CheckSquare, onSelect: () => go('/crm/tasks', 'crm') },
+          { id: 'crm-activities', label: 'Activity Timeline', group: 'Niral CRM', icon: Activity, onSelect: () => go('/crm/activities', 'crm') },
+          { id: 'crm-reports', label: 'CRM Reports', group: 'Niral CRM', icon: PieChart, onSelect: () => go('/crm/reports', 'crm') },
+        ]
+      : []),
+    ...(hasHrm
+      ? [
+          { id: 'hrm-leave', label: 'Leave & WFH', group: 'Niral People', icon: Calendar, onSelect: () => go('/hrm', 'hrm') },
+          { id: 'hrm-calendar', label: 'Team Calendar', group: 'Niral People', icon: CalendarDays, onSelect: () => go('/hrm/calendar', 'hrm') },
+          { id: 'hrm-requests', label: 'Team Requests', group: 'Niral People', icon: UserCheck, onSelect: () => go('/hrm/team-requests', 'hrm') },
+          { id: 'hrm-attendance', label: 'Attendance', group: 'Niral People', icon: Clock, onSelect: () => go('/hrm/attendance', 'hrm') },
+          { id: 'hrm-employees', label: 'People Directory', group: 'Niral People', icon: Users, onSelect: () => go('/hrm/employees', 'hrm') },
+          { id: 'hrm-holidays', label: 'Public Holidays', group: 'Niral People', icon: CalendarDays, onSelect: () => go('/hrm/holidays', 'hrm') },
+          { id: 'hrm-reports', label: 'People Reports', group: 'Niral People', icon: PieChart, onSelect: () => go('/hrm/reports', 'hrm') },
         ]
       : []),
     { id: 'nav-team', label: 'Team & Invites', group: 'General', icon: UserCheck, onSelect: () => go('/team') },
@@ -123,7 +142,7 @@ export function CommandMenu({
     : items;
 
   return (
-    <Modal open={open} onClose={() => onOpenChange(false)} title="Quick Jump" maxWidth="md">
+    <Modal open={open} onClose={() => onOpenChange(false)} title="Command Menu" maxWidth="md">
       <div className="space-y-3">
         <div className="relative">
           <Search className="w-3.5 h-3.5 text-[#9AA2B1] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -132,14 +151,14 @@ export function CommandMenu({
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Jump to page, app, or workspace..."
-            className="w-full h-9 pl-9 pr-3 text-xs rounded-md border border-[#E7EAF0] bg-[#F7F8FA] text-[#171B26] placeholder:text-[#9AA2B1] focus:outline-none focus:bg-white focus:border-[#3659C9]"
+            placeholder="Type a command, page, or workspace..."
+            className="w-full h-9 pl-9 pr-3 text-xs rounded-md border border-[#E6E8EC] bg-[#FAFAFA] text-[#0A0D14] placeholder:text-[#9AA2B1] focus:outline-none focus:bg-white focus:border-[#0A0D14]"
           />
         </div>
 
-        <div className="max-h-72 overflow-y-auto divide-y divide-[#F1F3F7]">
+        <div className="max-h-72 overflow-y-auto divide-y divide-[#F4F5F7]">
           {filtered.length === 0 ? (
-            <p className="text-xs text-[#697386] py-6 text-center">No matching commands.</p>
+            <p className="text-xs text-[#646B7A] py-6 text-center">No matching commands.</p>
           ) : (
             filtered.map((item) => {
               const Icon = item.icon;
@@ -148,13 +167,13 @@ export function CommandMenu({
                   key={item.id}
                   type="button"
                   onClick={item.onSelect}
-                  className="w-full flex items-center justify-between px-2.5 py-2 rounded-md hover:bg-[#F7F8FA] text-left transition-colors cursor-pointer"
+                  className="w-full flex items-center justify-between px-2.5 py-2 rounded-md hover:bg-[#F4F5F7] text-left transition-colors cursor-pointer"
                 >
-                  <span className="flex items-center gap-2.5 text-xs font-medium text-[#171B26]">
-                    <Icon className="w-3.5 h-3.5 text-[#697386]" />
+                  <span className="flex items-center gap-2.5 text-xs font-medium text-[#0A0D14]">
+                    <Icon className="w-3.5 h-3.5 text-[#646B7A]" />
                     <span>{item.label}</span>
                   </span>
-                  <span className="text-[11px] text-[#9AA2B1]">{item.group}</span>
+                  <span className="text-[11px] text-[#646B7A]">{item.group}</span>
                 </button>
               );
             })

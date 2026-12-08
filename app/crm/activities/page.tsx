@@ -11,6 +11,7 @@ import { Button } from '../../../components/ui/button';
 import { Input } from '../../../components/ui/input';
 import { Textarea } from '../../../components/ui/textarea';
 import { SlideOverDrawer } from '../../../components/ui/drawer';
+import { ListSkeleton } from '../../../components/ui/skeleton';
 import {
   Select,
   SelectContent,
@@ -190,7 +191,7 @@ export default function ActivitiesPage() {
           </div>
 
           {loading ? (
-            <div className="p-6 text-sm text-[#646B7A]">Loading activities...</div>
+            <ListSkeleton rows={5} />
           ) : filtered.length === 0 ? (
             <div className="p-8 text-center text-sm text-[#646B7A]">
               No activities match your current filter. Click <strong>Log Activity</strong> to record one.

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { Users, Edit2, RefreshCw, Search } from 'lucide-react';
 import { HrmShell } from '../../../components/layout/hrm-shell';
 import { useWorkspace } from '../../../components/providers/workspace-provider';
@@ -11,6 +12,7 @@ import { PageHeader } from '../../../components/ui/page-header';
 import { Button } from '../../../components/ui/button';
 import { Input } from '../../../components/ui/input';
 import { SlideOverDrawer } from '../../../components/ui/drawer';
+import { ListSkeleton } from '../../../components/ui/skeleton';
 import {
   Select,
   SelectContent,
@@ -366,7 +368,7 @@ export default function HrmEmployeesPage() {
             </div>
           </div>
           {loading ? (
-            <div className="p-6 text-xs text-[#697386]">Loading directory...</div>
+            <ListSkeleton rows={5} />
           ) : filteredEmployees.length === 0 ? (
             <div className="p-6 text-xs text-[#697386]">No matching teammates found.</div>
           ) : (
@@ -378,7 +380,12 @@ export default function HrmEmployeesPage() {
                 >
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-medium text-[#171B26]">{emp.fullName}</span>
+                      <Link
+                        href={`/hrm/employees/${emp.memberId}`}
+                        className="font-medium text-[#0A0D14] hover:underline"
+                      >
+                        {emp.fullName}
+                      </Link>
                       <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-[#F4F5F7] border border-[#E6E8EC] text-[#646B7A]">
                         {emp.role}
                       </span>

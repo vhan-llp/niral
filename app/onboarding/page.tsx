@@ -4,7 +4,7 @@ import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useWorkspace } from '../../components/providers/workspace-provider';
 import { CRMService } from '../../lib/services/crm-service';
-import { setOrgAppEnabled } from '../../lib/services/app-service';
+import { getAvailableAppsForMember, setOrgAppEnabled } from '../../lib/services/app-service';
 import { createClient } from '../../lib/supabase/client';
 import { isSuperAdmin } from '../../lib/permissions';
 import { OrganizationCreationInvite } from '../../lib/types/crm';
@@ -32,6 +32,7 @@ import {
 } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { LogoUpload } from '../../components/ui/logo-upload';
+import { Modal } from '../../components/ui/modal';
 import { toast } from '../../lib/stores/toast-store';
 
 function OnboardingContent() {
@@ -449,8 +450,21 @@ function OnboardingContent() {
   const handleSelectOrg = async (orgId: string) => {
     setSelectingOrgId(orgId);
     try {
-      await switchOrganization(orgId);
-      router.push('/crm/dashboard');
+      let target =
+        redirectParam && redirectParam.startsWith('/') && !redirectParam.startsWith('//')
+          ? redirectParam
+          : '/apps';
+
+      if (target === '/apps' && currentUser?.id) {
+        const enabledApps = await getAvailableAppsForMember(orgId, currentUser.id, isSuper);
+        const hasCrm = enabledApps.some((a) => a.slug === 'crm');
+        const hasHrm = enabledApps.some((a) => a.slug === 'hrm');
+        if (initialApp === 'hrm' && hasHrm) target = '/hrm';
+        else if (hasHrm && !hasCrm) target = '/hrm';
+        else if (hasCrm && !hasHrm) target = '/crm/dashboard';
+      }
+
+      await switchOrganization(orgId, { redirectTo: target });
     } catch (err: any) {
       toast.error(err.message || 'Failed to switch organization');
     } finally {
@@ -1210,31 +1224,17 @@ function OnboardingContent() {
       </div>
 
       {/* SUPER ADMIN: INVITE USER TO CREATE AN ORGANIZATION MODAL */}
-      {showInviteModal && isSuper && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="bg-white rounded-2xl shadow-2xl border border-[#E7EAF0] max-w-lg w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-3 border-b border-[#E7EAF0]">
-              <div className="flex items-center space-x-2.5">
-                <div className="w-8 h-8 rounded-lg bg-blue-50 text-[#3659C9] flex items-center justify-center">
-                  <UserPlus className="w-4 h-4" />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-[#171B26]">Invite User to Create Org</h3>
-                  <p className="text-[11px] text-[#697386]">Super Admin Authorization</p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setShowInviteModal(false);
-                  setInviteSuccessLink(null);
-                }}
-                className="p-1 rounded-lg text-[#697386] hover:bg-slate-100 transition-colors cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
+      <Modal
+        open={Boolean(showInviteModal && isSuper)}
+        onClose={() => {
+          setShowInviteModal(false);
+          setInviteSuccessLink(null);
+        }}
+        title="Invite User to Create Org"
+        description="Super Admin Authorization"
+        maxWidth="lg"
+      >
+        <div className="space-y-4">
             <div className="flex items-center justify-between gap-2">
               <p className="text-xs text-[#697386] leading-relaxed">
                 Grant an email address exclusive authorization to create and own a new company workspace.
@@ -1333,8 +1333,7 @@ function OnboardingContent() {
               </div>
             )}
           </div>
-        </div>
-      )}
+      </Modal>
     </div>
   );
 }
@@ -1343,8 +1342,8 @@ export default function OnboardingPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#F7F8FA] flex items-center justify-center text-xs text-[#697386] space-x-2">
-          <Loader2 className="w-4 h-4 text-[#3659C9] animate-spin" />
+        <div className="min-h-screen bg-[#FAF9F6] flex items-center justify-center text-xs text-[#5E6470] space-x-2">
+          <Loader2 className="w-4 h-4 text-[#0A0D14] animate-spin" />
           <span>Loading Niral environment...</span>
         </div>
       }

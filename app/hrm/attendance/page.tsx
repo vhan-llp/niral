@@ -7,11 +7,13 @@ import { HrmShell } from '../../../components/layout/hrm-shell';
 import { useWorkspace } from '../../../components/providers/workspace-provider';
 import { createClient } from '../../../lib/supabase/client';
 import { HRMService } from '../../../lib/services/hrm-service';
+import { HrmWorkPolicy } from '../../../lib/types/hrm';
 import { toast } from '../../../lib/stores/toast-store';
 import { canAccessHrmManagement } from '../../../lib/permissions';
 import { PageHeader } from '../../../components/ui/page-header';
 import { Button } from '../../../components/ui/button';
 import { Input } from '../../../components/ui/input';
+import { ListSkeleton } from '../../../components/ui/skeleton';
 
 interface AttendanceLog {
   id: string;
@@ -31,14 +33,20 @@ interface DeviceRow {
   last_sync_at: string | null;
 }
 
+function getLocalTodayIso() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
 export default function HrmAttendancePage() {
   const { currentOrg, currentUser, currentRole, currentStatus } = useWorkspace();
   const canManage = canAccessHrmManagement(currentRole, currentStatus, true);
 
   const [viewMode, setViewMode] = useState<'team' | 'mine'>(canManage ? 'team' : 'mine');
-  const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().slice(0, 10));
-  const [selectedMonth, setSelectedMonth] = useState(() => new Date().toISOString().slice(0, 7));
+  const [selectedDate, setSelectedDate] = useState(getLocalTodayIso);
+  const [selectedMonth, setSelectedMonth] = useState(() => getLocalTodayIso().slice(0, 7));
 
+  const [workPolicy, setWorkPolicy] = useState<HrmWorkPolicy | null>(null);
   const [logs, setLogs] = useState<AttendanceLog[]>([]);
   const [myLogs, setMyLogs] = useState<AttendanceLog[]>([]);
   const [devices, setDevices] = useState<DeviceRow[]>([]);
@@ -54,7 +62,11 @@ export default function HrmAttendancePage() {
     setLoading(true);
     try {
       const supabase = createClient();
-      const myMemberId = await HRMService.getCurrentMemberId(currentOrg.id, currentUser.id);
+      const [myMemberId, policy] = await Promise.all([
+        HRMService.getCurrentMemberId(currentOrg.id, currentUser.id),
+        HRMService.getWorkPolicy(currentOrg.id),
+      ]);
+      setWorkPolicy(policy);
 
       // Compute month bounds YYYY-MM-01 .. YYYY-MM-31
       const [yearStr, monthStr] = selectedMonth.split('-');
@@ -174,14 +186,17 @@ export default function HrmAttendancePage() {
     const first = new Date(punches[0].punch_time);
     const last = new Date(punches[punches.length - 1].punch_time);
     const grossHours = (last.getTime() - first.getTime()) / (1000 * 60 * 60);
-    const netHours = Math.max(0, grossHours > 4 ? grossHours - 1 : grossHours);
+    const breakHours = Number(workPolicy?.break_hours ?? 1);
+    const fullDayMin = Number(workPolicy?.shortfall_full_day_min_hours ?? 4);
+    const halfDayMin = Number(workPolicy?.shortfall_half_day_min_hours ?? 7);
+    const netHours = Math.max(0, grossHours > fullDayMin ? grossHours - breakHours : grossHours);
 
     let status = 'Present';
     let tone = 'text-emerald-600 bg-emerald-500/10';
-    if (netHours < 4) {
+    if (netHours < fullDayMin) {
       status = 'Full-Day Shortfall (1.0d)';
       tone = 'text-red-600 bg-red-500/10';
-    } else if (netHours < 7) {
+    } else if (netHours < halfDayMin) {
       status = 'Half-Day Shortfall (0.5d)';
       tone = 'text-amber-600 bg-amber-500/10';
     }
@@ -306,7 +321,7 @@ export default function HrmAttendancePage() {
                 Daily Attendance Summary ({selectedDate})
               </div>
               {loading ? (
-                <div className="p-6 text-sm text-muted-foreground">Loading attendance...</div>
+                <ListSkeleton rows={5} />
               ) : groupedTeam.length === 0 ? (
                 <div className="p-6 text-sm text-muted-foreground">
                   No biometric punches recorded for {selectedDate}.
@@ -360,7 +375,7 @@ export default function HrmAttendancePage() {
               </span>
             </div>
             {loading ? (
-              <div className="p-6 text-sm text-muted-foreground">Loading your attendance...</div>
+              <ListSkeleton rows={5} />
             ) : groupedMine.length === 0 ? (
               <div className="p-6 text-sm text-muted-foreground">
                 No attendance punches recorded for {selectedMonth}.

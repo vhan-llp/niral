@@ -33,13 +33,13 @@ export function Header({ onOpenMobileSidebar }: HeaderProps) {
   const isSettingsActive = pathname === '/settings';
 
   return (
-    <header className="h-14 border-b border-[#E7EAF0] bg-white px-3.5 sm:px-6 flex items-center justify-between gap-3 z-30 flex-shrink-0">
+    <header className="h-14 border-b border-[#E6E8EC] bg-white px-3.5 sm:px-6 flex items-center justify-between gap-3 z-30 flex-shrink-0">
       {/* Left: Mobile/Tablet Sidebar Toggle + All Apps Drawer Trigger */}
       <div className="flex items-center gap-2 min-w-0 md:flex-1">
         <button
           type="button"
           onClick={onOpenMobileSidebar}
-          className="lg:hidden p-1.5 -ml-1 rounded-md text-[#697386] hover:text-[#171B26] hover:bg-[#F1F3F7] transition-colors flex-shrink-0"
+          className="lg:hidden p-1.5 -ml-1 rounded-md text-[#646B7A] hover:text-[#0A0D14] hover:bg-[#F4F5F7] transition-colors flex-shrink-0"
           aria-label="Open sidebar"
         >
           <Menu className="w-4 h-4" />

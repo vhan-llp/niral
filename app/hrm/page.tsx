@@ -34,14 +34,21 @@ type RequestRow = HrmLeaveRequest & { member_name?: string; member_email?: strin
 function getTomorrowIso() {
   const d = new Date();
   d.setDate(d.getDate() + 1);
-  return d.toISOString().slice(0, 10);
+  // Jump past Saturday/Sunday by default so initial date isn't a weekend
+  if (d.getDay() === 6) d.setDate(d.getDate() + 2);
+  else if (d.getDay() === 0) d.setDate(d.getDate() + 1);
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd}`;
 }
 
 function countPolicyWorkdays(
   start: string,
   end: string,
   workDays: number[] = [1, 2, 3, 4, 5],
-  countSandwich: boolean = false
+  countSandwich: boolean = false,
+  holidays: Set<string> = new Set()
 ): number {
   if (!start) return 0;
   const s = new Date(start + 'T00:00:00');
@@ -49,20 +56,28 @@ function countPolicyWorkdays(
   if (e < s) return 0;
   const workSet = new Set(workDays.length > 0 ? workDays : [1, 2, 3, 4, 5]);
   let days = 0;
+  let actualWorkingDays = 0;
   const cur = new Date(s);
   while (cur <= e) {
     const jsDay = cur.getDay();
     const isoDay = jsDay === 0 ? 7 : jsDay;
-    if (countSandwich || workSet.has(isoDay)) days++;
+    const yyyy = cur.getFullYear();
+    const mm = String(cur.getMonth() + 1).padStart(2, '0');
+    const dd = String(cur.getDate()).padStart(2, '0');
+    const iso = `${yyyy}-${mm}-${dd}`;
+    const isWorking = workSet.has(isoDay) && !holidays.has(iso);
+    if (isWorking) actualWorkingDays++;
+    if (countSandwich || isWorking) days++;
     cur.setDate(cur.getDate() + 1);
   }
-  return days;
+  return actualWorkingDays > 0 ? days : 0;
 }
 
 export default function HrmPage() {
   const { currentOrg, currentUser, currentRole, currentStatus } = useWorkspace();
   const [memberId, setMemberId] = useState<string | null>(null);
   const [workPolicy, setWorkPolicy] = useState<HrmWorkPolicy | null>(null);
+  const [holidayDates, setHolidayDates] = useState<Set<string>>(new Set());
   const [leaveTypes, setLeaveTypes] = useState<HrmLeaveType[]>([]);
   const [balances, setBalances] = useState<HrmLeaveBalance[]>([]);
   const [requests, setRequests] = useState<RequestRow[]>([]);
@@ -93,12 +108,23 @@ export default function HrmPage() {
       const mId = await HRMService.getCurrentMemberId(currentOrg.id, currentUser.id);
       setMemberId(mId);
 
-      const [types, reqs, bals, pol] = await Promise.all([
+      const supabase = createClient();
+      const [types, reqs, bals, pol, holidayRes] = await Promise.all([
         HRMService.getLeaveTypes(currentOrg.id),
         mId ? HRMService.getLeaveRequests(currentOrg.id, mId) : Promise.resolve([]),
         mId ? HRMService.getMemberBalances(currentOrg.id, mId, currentYear) : Promise.resolve([]),
         HRMService.getWorkPolicy(currentOrg.id, mId),
+        supabase
+          .from('hrm_holidays')
+          .select('holiday_date')
+          .eq('organization_id', currentOrg.id)
+          .eq('year', currentYear),
       ]);
+      setHolidayDates(
+        new Set(
+          ((holidayRes?.data ?? []) as { holiday_date: string }[]).map((h) => h.holiday_date)
+        )
+      );
 
       let finalBalances = bals;
 
@@ -177,16 +203,32 @@ export default function HrmPage() {
     loadData();
   }, [loadData]);
 
+  useEffect(() => {
+    if (typeof window === 'undefined' || loading) return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('apply') === 'true' && leaveTypes.length > 0) {
+      setFormError(null);
+      setShowForm(true);
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+  }, [loading, leaveTypes.length]);
+
   const selectedLeaveType = leaveTypes.find((lt) => lt.id === leaveTypeId);
   const policyWorkDays = workPolicy?.work_days?.length ? workPolicy.work_days : [1, 2, 3, 4, 5];
+  const halfDayWorkdays = isHalfDay
+    ? countPolicyWorkdays(startDate, startDate, policyWorkDays, false, holidayDates)
+    : 0;
   const previewDays = isHalfDay
-    ? 0.5
+    ? halfDayWorkdays > 0
+      ? 0.5
+      : 0
     : countPolicyWorkdays(
-      startDate,
-      endDate || startDate,
-      policyWorkDays,
-      Boolean(workPolicy?.count_sandwich_days)
-    );
+        startDate,
+        endDate || startDate,
+        policyWorkDays,
+        Boolean(workPolicy?.count_sandwich_days),
+        holidayDates
+      );
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -198,7 +240,7 @@ export default function HrmPage() {
 
     const effectiveEnd = isHalfDay ? startDate : endDate || startDate;
     if (previewDays <= 0) {
-      setFormError('Selected dates only fall on weekends (Saturday/Sunday).');
+      setFormError("Selected dates fall outside your organization's working days or on a public holiday.");
       return;
     }
 
@@ -379,7 +421,16 @@ export default function HrmPage() {
               const pct = totalAccrued > 0 ? Math.min(100, (used / totalAccrued) * 100) : 0;
 
               return (
-                <div key={b.id} className="rounded-lg border border-[#E7EAF0] bg-white p-4 space-y-2">
+                <button
+                  key={b.id}
+                  type="button"
+                  onClick={() => {
+                    setLeaveTypeId(b.leave_type_id);
+                    setFormError(null);
+                    setShowForm(true);
+                  }}
+                  className="group text-left rounded-lg border border-[#E6E8EC] bg-white p-4 space-y-2 hover:border-[#0A0D14] transition-colors cursor-pointer"
+                >
                   <div className="flex items-center justify-between gap-2">
                     <div className="text-xs font-medium text-muted-foreground uppercase truncate">
                       {b.leave_type?.code} · {b.leave_type?.name}
@@ -395,23 +446,27 @@ export default function HrmPage() {
                       <span className="text-xl font-semibold">Unlimited</span>
                     ) : (
                       <>
-                        <span className="text-2xl font-semibold">{available}</span>
+                        <span className="text-2xl font-semibold text-[#0A0D14] tabular-nums">
+                          {available}
+                        </span>
                         <span className="text-xs text-muted-foreground">days left</span>
                       </>
                     )}
                   </div>
                   <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
-                    <div className="h-full bg-primary rounded-full" style={{ width: `${pct}%` }} />
+                    <div className="h-full bg-[#0A0D14] rounded-full" style={{ width: `${pct}%` }} />
                   </div>
-                  <div className="text-xs text-muted-foreground flex flex-wrap gap-x-3 gap-y-0.5">
-                    <span>Taken: {used}d</span>
-                    <span>Accrued: {totalAccrued}d</span>
-                    {pending > 0 && <span className="text-amber-600">Pending: {pending}d</span>}
-                    {Number(b.advance_borrowed_days) > 0 && (
-                      <span>Advance: {b.advance_borrowed_days}d</span>
-                    )}
+                  <div className="text-xs text-muted-foreground flex items-center justify-between gap-2">
+                    <span className="flex flex-wrap gap-x-3 gap-y-0.5">
+                      <span>Taken: {used}d</span>
+                      <span>Accrued: {totalAccrued}d</span>
+                      {pending > 0 && <span className="text-amber-600">Pending: {pending}d</span>}
+                    </span>
+                    <span className="text-[11px] font-medium text-[#0A0D14] opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+                      Apply →
+                    </span>
                   </div>
-                </div>
+                </button>
               );
             })
           )}

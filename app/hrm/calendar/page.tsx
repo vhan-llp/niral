@@ -2,14 +2,16 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { CalendarDays, ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
+import { ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
 import { HrmShell } from '../../../components/layout/hrm-shell';
 import { useWorkspace } from '../../../components/providers/workspace-provider';
 import { createClient } from '../../../lib/supabase/client';
+import { HRMService } from '../../../lib/services/hrm-service';
 import { canAccessHrmManagement } from '../../../lib/permissions';
 import { toast } from '../../../lib/stores/toast-store';
 import { PageHeader } from '../../../components/ui/page-header';
 import { Button } from '../../../components/ui/button';
+import { Skeleton } from '../../../components/ui/skeleton';
 
 type FilterType = 'all' | 'leave' | 'wfh' | 'holidays';
 
@@ -42,6 +44,7 @@ export default function HrmCalendarPage() {
   const [filter, setFilter] = useState<FilterType>('all');
   const [leaves, setLeaves] = useState<CalendarLeaveRow[]>([]);
   const [holidays, setHolidays] = useState<CalendarHoliday[]>([]);
+  const [workDays, setWorkDays] = useState<number[]>([1, 2, 3, 4, 5]);
   const [memberNames, setMemberNames] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
 
@@ -64,7 +67,7 @@ export default function HrmCalendarPage() {
       const supabase = createClient();
       const statuses = canManage ? ['approved', 'pending'] : ['approved'];
 
-      const [{ data: leaveRows, error: lErr }, { data: holidayRows, error: hErr }, { data: memRows }] =
+      const [{ data: leaveRows, error: lErr }, { data: holidayRows, error: hErr }, { data: memRows }, policy] =
         await Promise.all([
           supabase
             .from('hrm_leave_requests')
@@ -86,10 +89,16 @@ export default function HrmCalendarPage() {
             .select('id, user_id')
             .eq('organization_id', currentOrg.id)
             .eq('status', 'approved'),
+          HRMService.getWorkPolicy(currentOrg.id),
         ]);
 
       if (lErr) throw lErr;
       if (hErr) throw hErr;
+      if (policy?.work_days?.length) {
+        setWorkDays(policy.work_days);
+      } else {
+        setWorkDays([1, 2, 3, 4, 5]);
+      }
 
       const userIds = Array.from(
         new Set((memRows ?? []).map((m: { user_id: string }) => m.user_id).filter(Boolean))
@@ -147,7 +156,11 @@ export default function HrmCalendarPage() {
     return cells;
   }, [year, month]);
 
-  const todayStr = new Date().toISOString().slice(0, 10);
+  const nowLocal = new Date();
+  const todayStr = `${nowLocal.getFullYear()}-${String(nowLocal.getMonth() + 1).padStart(2, '0')}-${String(
+    nowLocal.getDate()
+  ).padStart(2, '0')}`;
+  const workDaysSet = useMemo(() => new Set(workDays), [workDays]);
   const monthLabel = monthCursor.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
 
   return (
@@ -269,9 +282,14 @@ export default function HrmCalendarPage() {
           </div>
 
           {loading ? (
-            <div className="p-10 text-center text-sm text-[#646B7A] flex items-center justify-center gap-2">
-              <CalendarDays className="w-4 h-4 animate-pulse" />
-              <span>Loading calendar...</span>
+            <div className="grid grid-cols-7 divide-x divide-y divide-[#E6E8EC]">
+              {Array.from({ length: 35 }).map((_, i) => (
+                <div key={i} className="min-h-[104px] p-2 space-y-2">
+                  <Skeleton className="h-3.5 w-5" />
+                  {i % 3 === 0 && <Skeleton className="h-4 w-full" />}
+                  {i % 5 === 0 && <Skeleton className="h-4 w-3/4" />}
+                </div>
+              ))}
             </div>
           ) : (
             <div className="grid grid-cols-7 divide-x divide-y divide-[#E6E8EC]">
@@ -280,13 +298,18 @@ export default function HrmCalendarPage() {
                   return <div key={`empty-${idx}`} className="min-h-[104px] bg-[#FAFAFA]/60" />;
                 }
 
+                const dayDate = new Date(cell.dateStr + 'T00:00:00');
+                const jsDay = dayDate.getDay();
+                const isoDay = jsDay === 0 ? 7 : jsDay;
+                const isWorkingDay = workDaysSet.has(isoDay);
+
                 const dayHolidays =
                   filter === 'all' || filter === 'holidays'
                     ? holidays.filter((h) => h.holiday_date === cell.dateStr)
                     : [];
 
                 const dayLeaves =
-                  filter === 'holidays'
+                  filter === 'holidays' || !isWorkingDay
                     ? []
                     : leaves.filter((l) => {
                         if (cell.dateStr! < l.start_date || cell.dateStr! > l.end_date) return false;
@@ -303,7 +326,11 @@ export default function HrmCalendarPage() {
                   <div
                     key={cell.dateStr}
                     className={`min-h-[104px] p-2 flex flex-col gap-1.5 ${
-                      isToday ? 'bg-[#F4F5F7]/70' : 'bg-white'
+                      !isWorkingDay
+                        ? 'bg-[#FAFAFA] text-[#9AA2B1]'
+                        : isToday
+                        ? 'bg-[#F4F5F7]/70'
+                        : 'bg-white'
                     }`}
                   >
                     <div className="flex items-center justify-between">
@@ -311,11 +338,16 @@ export default function HrmCalendarPage() {
                         className={`text-xs font-semibold tabular-nums ${
                           isToday
                             ? 'px-1.5 py-0.5 rounded bg-[#0A0D14] text-white'
+                            : !isWorkingDay
+                            ? 'text-[#9AA2B1]'
                             : 'text-[#0A0D14]'
                         }`}
                       >
                         {cell.dayNum}
                       </span>
+                      {!isWorkingDay && (
+                        <span className="text-[9px] uppercase tracking-wider text-[#9AA2B1]">Off</span>
+                      )}
                     </div>
 
                     <div className="space-y-1 overflow-y-auto max-h-[82px]">

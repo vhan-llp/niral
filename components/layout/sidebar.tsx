@@ -14,6 +14,7 @@ import {
   BarChart3,
   CheckSquare,
   Activity,
+  PieChart,
   Settings,
   UserCheck,
   X,
@@ -91,6 +92,7 @@ export function Sidebar({
     { name: 'Deals', href: '/crm/deals', icon: BarChart3 },
     { name: 'Tasks', href: '/crm/tasks', icon: CheckSquare },
     { name: 'Activities', href: '/crm/activities', icon: Activity },
+    { name: 'Reports', href: '/crm/reports', icon: PieChart },
     ...(canViewTeam ? [{ name: 'Team', href: '/team', icon: UserCheck }] : []),
   ];
 

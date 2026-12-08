@@ -113,29 +113,42 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Invalid or inactive leave type.' }, { status: 400 });
     }
 
-    // Calculate working days using policy work_days & sandwich rule unless half-day
+    // Fetch holidays and validate working days using policy.work_days (even for half-day)
+    const effectiveEndDate = is_half_day ? start_date : end_date;
+    const { data: holidayRows } = await admin
+      .from('hrm_holidays')
+      .select('holiday_date')
+      .eq('organization_id', organization_id)
+      .gte('holiday_date', start_date)
+      .lte('holiday_date', effectiveEndDate);
+
+    const holidaySet = new Set(
+      (holidayRows ?? []).map((h: { holiday_date: string }) => h.holiday_date)
+    );
+    const workDaysSet = new Set<number>(
+      Array.isArray(policy?.work_days) && policy.work_days.length > 0
+        ? policy.work_days
+        : [1, 2, 3, 4, 5]
+    );
+    const countSandwich = Boolean(policy?.count_sandwich_days);
+
     let computedDays = Number(total_days);
     if (is_half_day) {
+      const target = new Date(start_date + 'T00:00:00');
+      const jsDay = target.getDay();
+      const isoDay = jsDay === 0 ? 7 : jsDay;
+      if (!workDaysSet.has(isoDay) || holidaySet.has(start_date)) {
+        return NextResponse.json(
+          { error: 'Selected date falls on a non-working day or public holiday.' },
+          { status: 400 }
+        );
+      }
       computedDays = 0.5;
     } else {
-      const { data: holidayRows } = await admin
-        .from('hrm_holidays')
-        .select('holiday_date')
-        .eq('organization_id', organization_id)
-        .gte('holiday_date', start_date)
-        .lte('holiday_date', end_date);
-
-      const holidaySet = new Set((holidayRows ?? []).map((h: { holiday_date: string }) => h.holiday_date));
-      const workDaysSet = new Set<number>(
-        Array.isArray(policy?.work_days) && policy.work_days.length > 0
-          ? policy.work_days
-          : [1, 2, 3, 4, 5]
-      );
-      const countSandwich = Boolean(policy?.count_sandwich_days);
-
       const cur = new Date(start_date + 'T00:00:00');
-      const end = new Date(end_date + 'T00:00:00');
+      const end = new Date(effectiveEndDate + 'T00:00:00');
       let workingDays = 0;
+      let actualWorkingDays = 0;
       while (cur <= end) {
         const jsDay = cur.getDay(); // 0=Sun..6=Sat
         const isoDay = jsDay === 0 ? 7 : jsDay; // 1=Mon..7=Sun
@@ -143,18 +156,38 @@ export async function POST(req: NextRequest) {
         const mm = String(cur.getMonth() + 1).padStart(2, '0');
         const dd = String(cur.getDate()).padStart(2, '0');
         const iso = `${yyyy}-${mm}-${dd}`;
-        if (countSandwich || (workDaysSet.has(isoDay) && !holidaySet.has(iso))) {
+        const isActualWorkday = workDaysSet.has(isoDay) && !holidaySet.has(iso);
+        if (isActualWorkday) actualWorkingDays += 1;
+        if (countSandwich || isActualWorkday) {
           workingDays += 1;
         }
         cur.setDate(cur.getDate() + 1);
       }
-      if (workingDays <= 0) {
+      if (actualWorkingDays <= 0 || workingDays <= 0) {
         return NextResponse.json(
           { error: 'Selected date range contains only non-working days or public holidays.' },
           { status: 400 }
         );
       }
       computedDays = workingDays;
+    }
+
+    // Prevent overlapping duplicate leave/WFH requests for the same member
+    const { data: overlapping } = await admin
+      .from('hrm_leave_requests')
+      .select('id, start_date, end_date, status')
+      .eq('organization_id', organization_id)
+      .eq('organization_member_id', member.id)
+      .in('status', ['pending', 'approved'])
+      .lte('start_date', effectiveEndDate)
+      .gte('end_date', start_date)
+      .limit(1);
+
+    if (overlapping && overlapping.length > 0) {
+      return NextResponse.json(
+        { error: 'You already have an approved or pending request overlapping these dates.' },
+        { status: 409 }
+      );
     }
 
     if (is_half_day && !leaveType.allow_half_day) {
@@ -183,7 +216,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Check balance if paid/quota-limited leave (skip for LOP, unpaid, or unlimited)
-    const year = new Date(start_date).getFullYear();
+    const year = Number(start_date.slice(0, 4));
     const isUnlimited = Boolean(leaveType.is_unlimited);
     const isUnpaid = leaveType.category === 'unpaid' || leaveType.code === 'LOP';
     if (!isUnlimited && !isUnpaid && Number(leaveType.annual_quota) > 0) {
@@ -364,12 +397,15 @@ export async function PATCH(req: NextRequest) {
       if (!canApprove) {
         return NextResponse.json({ error: 'Only admins or reporting managers can review requests.' }, { status: 403 });
       }
+      if (isRequester && actor.role.toLowerCase() !== 'owner') {
+        return NextResponse.json({ error: 'You cannot approve or reject your own leave request.' }, { status: 403 });
+      }
       if (leaveReq.status !== 'pending') {
         return NextResponse.json({ error: 'Only pending requests can be reviewed.' }, { status: 400 });
       }
     }
 
-    const year = new Date(leaveReq.start_date).getFullYear();
+    const year = Number(String(leaveReq.start_date).slice(0, 4));
     const days = Number(leaveReq.total_days);
 
     // Update leave request FIRST with an optimistic status lock so concurrent calls cannot double-mutate balances

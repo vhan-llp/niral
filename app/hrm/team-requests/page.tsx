@@ -12,6 +12,7 @@ import { PageHeader } from '../../../components/ui/page-header';
 import { StatusBadge } from '../../../components/ui/status-badge';
 import { Button } from '../../../components/ui/button';
 import { EmptyState } from '../../../components/ui/empty-state';
+import { ListSkeleton } from '../../../components/ui/skeleton';
 
 type RequestRow = HrmLeaveRequest & {
   member_name?: string;
@@ -27,6 +28,7 @@ export default function HrmTeamRequestsPage() {
   const [statusFilter, setStatusFilter] = useState<string>('pending');
   const [scopeFilter, setScopeFilter] = useState<'direct' | 'all'>('all');
   const [loading, setLoading] = useState(true);
+  const [reviewingId, setReviewingId] = useState<string | null>(null);
 
   const roleLower = (currentRole ?? '').toLowerCase();
   const canReviewTeamRequests =
@@ -55,12 +57,19 @@ export default function HrmTeamRequestsPage() {
   }, [loadData]);
 
   async function handleReview(id: string, status: 'approved' | 'rejected') {
+    const previous = requests;
+    setReviewingId(id);
+    // Optimistically update status immediately so Approve/Reject feels instant
+    setRequests((prev) => prev.map((r) => (r.id === id ? { ...r, status } : r)));
     try {
       await HRMService.reviewLeaveRequest(id, status);
       toast.success(`Request ${status}`);
       loadData();
     } catch (err: any) {
+      setRequests(previous);
       toast.error(err?.message || 'Failed to update request');
+    } finally {
+      setReviewingId(null);
     }
   }
 
@@ -161,7 +170,7 @@ export default function HrmTeamRequestsPage() {
               </div>
 
               {loading ? (
-                <div className="p-6 text-xs text-[#697386]">Loading team requests...</div>
+                <ListSkeleton rows={4} />
               ) : filteredRequests.length === 0 ? (
                 <EmptyState
                   icon={Inbox}
@@ -170,7 +179,20 @@ export default function HrmTeamRequestsPage() {
                 />
               ) : (
                 <div className="divide-y divide-[#E7EAF0]">
-                  {filteredRequests.map((req) => (
+                  {filteredRequests.map((req) => {
+                    const overlapping =
+                      req.status === 'pending'
+                        ? requests.filter(
+                            (other) =>
+                              other.id !== req.id &&
+                              other.status === 'approved' &&
+                              other.organization_member_id !== req.organization_member_id &&
+                              other.start_date <= req.end_date &&
+                              other.end_date >= req.start_date
+                          )
+                        : [];
+
+                    return (
                     <div
                       key={req.id}
                       className="px-4 py-3 flex flex-wrap items-center justify-between gap-4 text-sm hover:bg-[#FAFBFD] transition-colors"
@@ -183,6 +205,16 @@ export default function HrmTeamRequestsPage() {
                           </span>
                           {req.is_emergency && <StatusBadge variant="warning">Emergency</StatusBadge>}
                           {req.is_advance_credit && <StatusBadge variant="info">Advance</StatusBadge>}
+                          {overlapping.length > 0 && (
+                            <Link
+                              href="/hrm/calendar"
+                              className="inline-flex items-center px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-medium hover:bg-amber-100 transition-colors"
+                              title={overlapping.map((o) => o.member_name || 'Teammate').join(', ')}
+                            >
+                              {overlapping.length}{' '}
+                              {overlapping.length === 1 ? 'teammate off' : 'teammates off'} on these dates
+                            </Link>
+                          )}
                         </div>
                         <div className="text-xs text-[#697386] mt-0.5">
                           {req.start_date} → {req.end_date}
@@ -217,6 +249,8 @@ export default function HrmTeamRequestsPage() {
                           <>
                             <Button
                               size="sm"
+                              loading={reviewingId === req.id}
+                              disabled={Boolean(reviewingId)}
                               className="h-7 px-2.5 bg-emerald-600 hover:bg-emerald-700"
                               onClick={() => handleReview(req.id, 'approved')}
                             >
@@ -225,6 +259,8 @@ export default function HrmTeamRequestsPage() {
                             <Button
                               size="sm"
                               variant="destructive"
+                              loading={reviewingId === req.id}
+                              disabled={Boolean(reviewingId)}
                               className="h-7 px-2.5"
                               onClick={() => handleReview(req.id, 'rejected')}
                             >
@@ -234,7 +270,8 @@ export default function HrmTeamRequestsPage() {
                         )}
                       </div>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>

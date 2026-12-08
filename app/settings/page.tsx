@@ -27,6 +27,8 @@ import {
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { LogoUpload } from '../../components/ui/logo-upload';
+import { Modal } from '../../components/ui/modal';
+import { Textarea } from '../../components/ui/textarea';
 import {
   Select,
   SelectContent,
@@ -650,12 +652,11 @@ export default function SettingsPage() {
 
                 <div>
                   <label className="block text-[12px] font-medium text-[#171B26] mb-1.5">Company Description</label>
-                  <textarea
+                  <Textarea
                     rows={3}
                     disabled={!canEditOrg}
                     value={companyData.description}
                     onChange={(e) => setCompanyData({ ...companyData, description: e.target.value })}
-                    className="w-full text-[13px] rounded-md border border-[#E7EAF0] bg-white p-2.5 disabled:bg-[#F7F8FA] disabled:text-[#697386] focus:outline-none focus:border-[#3659C9] focus:ring-1 focus:ring-[#3659C9] transition-all"
                   />
                 </div>
 
@@ -737,79 +738,23 @@ export default function SettingsPage() {
         )}
       </div>
 
-      {/* Delete Organization UI Modal Box */}
-      {isDeleteModalOpen && currentOrg && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-150"
-          onClick={() => {
-            if (!isDeletingOrg) setIsDeleteModalOpen(false);
-          }}
-        >
-          <div
-            className="bg-white rounded-xl shadow-[0_12px_40px_rgba(0,0,0,0.18)] border border-[#E7EAF0] max-w-md w-full p-5 sm:p-6 space-y-4 animate-in zoom-in-95 duration-150"
-            role="dialog"
-            aria-modal="true"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Header: Danger badge & Title */}
-            <div className="flex items-start justify-between">
-              <div className="flex items-center space-x-3">
-                <div className="w-10 h-10 rounded-lg bg-[#FEF2F2] border border-[#FECACA] flex items-center justify-center text-[#B91C1C] flex-shrink-0">
-                  <AlertTriangle className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="text-base font-semibold text-[#171B26] leading-snug">
-                    Delete Organization Workspace
-                  </h3>
-                  <p className="text-[12px] text-[#697386] mt-0.5">
-                    This action is destructive and irreversible.
-                  </p>
-                </div>
-              </div>
+      {/* Delete Organization UI Modal */}
+      <Modal
+        open={Boolean(isDeleteModalOpen && currentOrg)}
+        onClose={() => {
+          if (!isDeletingOrg) setIsDeleteModalOpen(false);
+        }}
+        title="Delete Organization Workspace"
+        description="This action is destructive and irreversible."
+        maxWidth="md"
+        footer={
+          currentOrg ? (
+            <div className="flex items-center justify-end space-x-2">
               <button
                 type="button"
                 onClick={() => setIsDeleteModalOpen(false)}
                 disabled={isDeletingOrg}
-                className="text-[#697386] hover:text-[#171B26] p-1 rounded-md transition-colors disabled:opacity-40 cursor-pointer"
-                aria-label="Close"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            {/* Warning Message Card */}
-            <div className="bg-[#FEF2F2]/60 rounded-lg border border-[#FECACA]/70 p-3 text-[12px] text-[#991B1B] leading-relaxed space-y-1.5">
-              <p className="font-semibold">
-                You are about to permanently delete <span className="underline">{currentOrg.name}</span>.
-              </p>
-              <p className="text-[11px] text-[#B91C1C]">
-                All associated contacts, leads, opportunity deals, sales pipelines, assigned tasks, and member access permissions will be permanently removed.
-              </p>
-            </div>
-
-            {/* Input Confirmation Field */}
-            <div className="space-y-1.5">
-              <label className="block text-[12px] font-medium text-[#171B26]">
-                To verify, type <span className="font-semibold text-[#B91C1C] select-all font-mono">{currentOrg.name}</span> below:
-              </label>
-              <input
-                type="text"
-                value={deleteInputName}
-                onChange={(e) => setDeleteInputName(e.target.value)}
-                placeholder={currentOrg.name}
-                disabled={isDeletingOrg}
-                autoFocus
-                className="w-full px-3 py-2 text-[13px] rounded-lg border border-[#E7EAF0] bg-[#F7F8FA] focus:bg-white text-[#171B26] placeholder:text-[#9AA2B1] focus:outline-none focus:border-[#B91C1C] focus:ring-1 focus:ring-[#B91C1C] transition-all font-mono"
-              />
-            </div>
-
-            {/* Buttons Footer */}
-            <div className="flex items-center justify-end space-x-2 pt-3 border-t border-[#E7EAF0]">
-              <button
-                type="button"
-                onClick={() => setIsDeleteModalOpen(false)}
-                disabled={isDeletingOrg}
-                className="px-3.5 py-2 text-[13px] font-medium text-[#171B26] hover:bg-[#F1F3F7] rounded-lg border border-[#E7EAF0] transition-colors disabled:opacity-40 cursor-pointer"
+                className="px-3.5 py-2 text-[13px] font-medium text-[#171B26] hover:bg-[#F1F3F7] rounded-lg border border-[#E6E8EC] transition-colors disabled:opacity-40 cursor-pointer"
               >
                 Cancel
               </button>
@@ -817,7 +762,7 @@ export default function SettingsPage() {
                 type="button"
                 onClick={handleConfirmDeleteOrg}
                 disabled={isDeletingOrg || deleteInputName.trim() !== currentOrg.name}
-                className="inline-flex items-center justify-center space-x-1.5 px-4 py-2 text-[13px] font-medium text-white bg-[#B91C1C] hover:bg-[#991B1B] active:bg-[#7F1D1D] rounded-lg shadow-xs transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                className="inline-flex items-center justify-center space-x-1.5 px-4 py-2 text-[13px] font-medium text-white bg-[#B91C1C] hover:bg-[#991B1B] active:bg-[#7F1D1D] rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
               >
                 {isDeletingOrg ? (
                   <>
@@ -832,9 +777,37 @@ export default function SettingsPage() {
                 )}
               </button>
             </div>
+          ) : null
+        }
+      >
+        {currentOrg && (
+          <div className="space-y-4">
+            <div className="bg-[#FEF2F2]/60 rounded-lg border border-[#FECACA]/70 p-3 text-[12px] text-[#991B1B] leading-relaxed space-y-1.5">
+              <p className="font-semibold">
+                You are about to permanently delete <span className="underline">{currentOrg.name}</span>.
+              </p>
+              <p className="text-[11px] text-[#B91C1C]">
+                All associated contacts, leads, opportunity deals, sales pipelines, assigned tasks, and member access permissions will be permanently removed.
+              </p>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-[12px] font-medium text-[#171B26]">
+                To verify, type <span className="font-semibold text-[#B91C1C] select-all font-mono">{currentOrg.name}</span> below:
+              </label>
+              <input
+                type="text"
+                value={deleteInputName}
+                onChange={(e) => setDeleteInputName(e.target.value)}
+                placeholder={currentOrg.name}
+                disabled={isDeletingOrg}
+                autoFocus
+                className="w-full px-3 py-2 text-[13px] rounded-lg border border-[#E6E8EC] bg-[#FAFAFA] focus:bg-white text-[#0A0D14] placeholder:text-[#9AA2B1] focus:outline-none focus:border-[#B91C1C] focus:ring-1 focus:ring-[#B91C1C] transition-all font-mono"
+              />
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </Modal>
     </AppShell>
   );
 }

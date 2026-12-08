@@ -49,7 +49,16 @@ export async function POST(req: NextRequest) {
       .maybeSingle();
 
     const parsedDate = new Date(punch_time);
-    const workDate = parsedDate.toISOString().slice(0, 10);
+    if (Number.isNaN(parsedDate.getTime())) {
+      return NextResponse.json({ error: 'Invalid punch_time format' }, { status: 400 });
+    }
+
+    // Preserve the local wall-clock calendar date from the incoming timestamp if provided,
+    // otherwise format in Asia/Kolkata rather than UTC so early-morning punches never shift to yesterday.
+    const isoDatePrefix = typeof punch_time === 'string' && /^\d{4}-\d{2}-\d{2}/.test(punch_time)
+      ? punch_time.slice(0, 10)
+      : new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(parsedDate);
+    const workDate = isoDatePrefix;
 
     const { error: insertErr } = await supabase.from('hrm_attendance_logs').insert({
       organization_id: device.organization_id,

@@ -1,9 +1,12 @@
 import * as React from 'react';
+import { Loader2 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: 'default' | 'outline' | 'secondary' | 'ghost' | 'destructive' | 'link';
   size?: 'default' | 'sm' | 'lg' | 'icon';
+  loading?: boolean;
+  loadingText?: string;
 }
 
 const VARIANT_CLASSES: Record<NonNullable<ButtonProps['variant']>, string> = {
@@ -23,19 +26,36 @@ const SIZE_CLASSES: Record<NonNullable<ButtonProps['size']>, string> = {
 };
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant = 'default', size = 'default', type = 'button', ...props }, ref) => {
+  (
+    {
+      className,
+      variant = 'default',
+      size = 'default',
+      type = 'button',
+      loading = false,
+      loadingText,
+      disabled,
+      children,
+      ...props
+    },
+    ref
+  ) => {
     return (
       <button
         ref={ref}
         type={type}
+        disabled={disabled || loading}
         className={cn(
-          'inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3659C9]/30 disabled:pointer-events-none disabled:opacity-50 cursor-pointer',
+          'inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-all duration-100 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A0D14]/20 disabled:pointer-events-none disabled:opacity-50 cursor-pointer',
           VARIANT_CLASSES[variant],
           SIZE_CLASSES[size],
           className
         )}
         {...props}
-      />
+      >
+        {loading && <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />}
+        {loading && loadingText ? loadingText : children}
+      </button>
     );
   }
 );

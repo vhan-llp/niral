@@ -14,6 +14,8 @@ import {
 import { hasPermission, isOrgAdmin } from '../../lib/permissions';
 import { toast } from '../../lib/stores/toast-store';
 import { ConfirmDialog } from '../../components/ui/confirm-dialog';
+import { Modal } from '../../components/ui/modal';
+import { SlideOverDrawer } from '../../components/ui/drawer';
 import {
   Select,
   SelectContent,
@@ -353,13 +355,13 @@ export default function TeamPage() {
 
         {/* Team Onboarding Banner (only for roles that can invite) */}
         {canInvite && (
-          <div className="bg-white border border-[#E7EAF0] rounded-lg p-3.5 flex items-start space-x-3 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-            <div className="w-7 h-7 rounded-md bg-[#F0F4FE] text-[#3659C9] flex items-center justify-center flex-shrink-0 mt-0.5">
+          <div className="bg-white border border-[#E6E8EC] rounded-lg p-3.5 flex items-start space-x-3">
+            <div className="w-7 h-7 rounded-md bg-[#F4F5F7] text-[#0A0D14] flex items-center justify-center flex-shrink-0 mt-0.5">
               <UserPlus className="w-3.5 h-3.5" />
             </div>
             <div className="flex-1">
-              <h3 className="text-[12px] font-semibold text-[#171B26] uppercase tracking-wider">Zero-Friction Team Onboarding</h3>
-              <p className="text-[12px] text-[#697386] mt-0.5 leading-relaxed">
+              <h3 className="text-[12px] font-semibold text-[#0A0D14] uppercase tracking-wider">Zero-Friction Team Onboarding</h3>
+              <p className="text-[12px] text-[#646B7A] mt-0.5 leading-relaxed">
                 Add colleagues by typing their email. Active users gain immediate access, while new users are pre-attached and automatically see {currentOrg?.name || 'this workspace'} upon sign-up.
               </p>
             </div>
@@ -367,13 +369,13 @@ export default function TeamPage() {
         )}
 
         {/* Tab Navigation */}
-        <div className="border-b border-[#E7EAF0]">
+        <div className="border-b border-[#E6E8EC]">
           <nav className="flex space-x-6">
             <button
               onClick={() => setActiveTab('members')}
               className={`py-2.5 px-1 border-b-2 text-[13px] font-medium transition-colors flex items-center space-x-2 ${activeTab === 'members'
-                  ? 'border-[#3659C9] text-[#3659C9] font-semibold'
-                  : 'border-transparent text-[#697386] hover:text-[#171B26]'
+                  ? 'border-[#0A0D14] text-[#0A0D14] font-semibold'
+                  : 'border-transparent text-[#646B7A] hover:text-[#0A0D14]'
                 }`}
             >
               <Users className="w-4 h-4" />
@@ -384,8 +386,8 @@ export default function TeamPage() {
               <button
                 onClick={() => setActiveTab('invitations')}
                 className={`py-2.5 px-1 border-b-2 text-[13px] font-medium transition-colors flex items-center space-x-2 ${activeTab === 'invitations'
-                    ? 'border-[#3659C9] text-[#3659C9] font-semibold'
-                    : 'border-transparent text-[#697386] hover:text-[#171B26]'
+                    ? 'border-[#0A0D14] text-[#0A0D14] font-semibold'
+                    : 'border-transparent text-[#646B7A] hover:text-[#0A0D14]'
                   }`}
               >
                 <Mail className="w-4 h-4" />
@@ -693,32 +695,22 @@ export default function TeamPage() {
           </div>
         )}
 
-        {/* Modal: Add Member & Shareable Invite Link */}
-        {isInviteOpen && (
-          <div className="fixed inset-0 bg-[#171B26]/40 backdrop-blur-[2px] flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-xl shadow-[0_12px_36px_rgba(0,0,0,0.15)] border border-[#E7EAF0] max-w-lg w-full max-h-[85vh] flex flex-col overflow-hidden animate-in fade-in-50 zoom-in-95 duration-150">
-              <div className="px-6 py-4 border-b border-[#E7EAF0] flex items-center justify-between flex-shrink-0 bg-[#F8FAFC]">
-                <div>
-                  <h3 className="font-semibold text-[#171B26] text-sm">
-                    {createdShareLink ? 'Invitation Link Ready' : 'Add Team Member'}
-                  </h3>
-                  <p className="text-[12px] text-[#697386] mt-0.5">
-                    {createdShareLink ? 'Share with user to sign in or create account' : `Attach a colleague to ${currentOrg?.name}`}
-                  </p>
-                </div>
-                <button
-                  onClick={() => {
-                    setIsInviteOpen(false);
-                    setCreatedShareLink(null);
-                  }}
-                  className="text-[#697386] hover:text-[#171B26] p-1 rounded-md hover:bg-[#F1F3F7] transition-colors"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
+        {/* Drawer: Add Member & Shareable Invite Link */}
+        <SlideOverDrawer
+          open={isInviteOpen}
+          onClose={() => {
+            setIsInviteOpen(false);
+            setCreatedShareLink(null);
+          }}
+          title={createdShareLink ? 'Invitation Link Ready' : 'Add Team Member'}
+          subtitle={
+            createdShareLink
+              ? 'Share with user to sign in or create account'
+              : `Attach a colleague to ${currentOrg?.name}`
+          }
+        >
               {createdShareLink ? (
-                <div className="flex-1 flex flex-col p-6 space-y-4 overflow-y-auto">
+                <div className="space-y-4">
                   <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl space-y-1.5">
                     <div className="flex items-center space-x-2 text-emerald-800 font-bold text-xs">
                       <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
@@ -910,32 +902,41 @@ export default function TeamPage() {
                   </div>
                 </form>
               )}
-            </div>
-          </div>
-        )}
+        </SlideOverDrawer>
         {/* Modal: View & Resend Invitation Link */}
-        {inspectingInvite && (
-          <div className="fixed inset-0 bg-[#171B26]/40 backdrop-blur-[2px] flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-xl shadow-[0_12px_36px_rgba(0,0,0,0.15)] border border-[#E7EAF0] max-w-lg w-full max-h-[85vh] flex flex-col overflow-hidden animate-in fade-in-50 zoom-in-95 duration-150">
-              <div className="px-6 py-4 border-b border-[#E7EAF0] flex items-center justify-between flex-shrink-0 bg-[#F8FAFC]">
-                <div className="flex items-center space-x-2.5">
-                  <div className="w-8 h-8 rounded-lg bg-blue-50 text-[#3659C9] flex items-center justify-center">
-                    <Mail className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-[#171B26] text-sm">Invitation Link Details</h3>
-                    <p className="text-[12px] text-[#697386]">Pending Sign-up for {inspectingInvite.email}</p>
-                  </div>
-                </div>
+        <Modal
+          open={Boolean(inspectingInvite)}
+          onClose={() => setInspectingInvite(null)}
+          title="Invitation Link Details"
+          description={inspectingInvite ? `Pending Sign-up for ${inspectingInvite.email}` : undefined}
+          maxWidth="lg"
+          footer={
+            inspectingInvite ? (
+              <div className="w-full flex items-center justify-between">
                 <button
-                  onClick={() => setInspectingInvite(null)}
-                  className="text-[#697386] hover:text-[#171B26] p-1 rounded-md hover:bg-[#F1F3F7] transition-colors cursor-pointer"
+                  type="button"
+                  onClick={() => {
+                    const idToRevoke = inspectingInvite.id;
+                    setInspectingInvite(null);
+                    handleRevokeInvitation(idToRevoke);
+                  }}
+                  className="text-xs font-medium text-red-600 hover:text-red-800 hover:underline cursor-pointer"
                 >
-                  <X className="w-4 h-4" />
+                  Remove Invitation
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setInspectingInvite(null)}
+                  className="px-4 py-2 text-xs font-semibold text-white bg-[#0A0D14] hover:bg-[#1E2433] rounded-md transition-colors cursor-pointer"
+                >
+                  Close
                 </button>
               </div>
-
-              <div className="p-6 space-y-4 overflow-y-auto flex-1">
+            ) : null
+          }
+        >
+          {inspectingInvite && (
+              <div className="space-y-4">
                 <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-xl space-y-1">
                   <div className="flex items-center space-x-2 text-amber-900 font-semibold text-xs">
                     <Clock className="w-4 h-4 text-amber-600 flex-shrink-0" />
@@ -1016,30 +1017,9 @@ export default function TeamPage() {
                   );
                 })()}
 
-                <div className="pt-2 flex items-center justify-between border-t border-[#E7EAF0]">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const idToRevoke = inspectingInvite.id;
-                      setInspectingInvite(null);
-                      handleRevokeInvitation(idToRevoke);
-                    }}
-                    className="text-xs font-medium text-red-600 hover:text-red-800 hover:underline cursor-pointer"
-                  >
-                    Remove Invitation
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setInspectingInvite(null)}
-                    className="px-4 py-2 text-xs font-semibold text-white bg-[#171B26] hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
-                  >
-                    Close
-                  </button>
-                </div>
               </div>
-            </div>
-          </div>
-        )}
+          )}
+        </Modal>
 
         {/* In-UI Confirmation Dialog */}
         <ConfirmDialog

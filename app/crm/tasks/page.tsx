@@ -9,6 +9,7 @@ import { Task, OrganizationMember, Lead, Contact, Deal } from '../../../lib/type
 import { hasPermission } from '../../../lib/permissions';
 import { toast } from '../../../lib/stores/toast-store';
 import { ConfirmDialog } from '../../../components/ui/confirm-dialog';
+import { SlideOverDrawer } from '../../../components/ui/drawer';
 import { TaskSkeleton } from '../../../components/ui/skeleton';
 import {
   CheckSquare,
@@ -629,38 +630,68 @@ export default function TasksPage() {
                       : 'Create a new task to keep track of follow-ups across your CRM records.'}
                   </p>
                 </div>
+              ) : taskFilter === 'pending' ? (
+                (() => {
+                  const todayStart = new Date();
+                  todayStart.setHours(0, 0, 0, 0);
+                  const todayEnd = new Date(todayStart);
+                  todayEnd.setHours(23, 59, 59, 999);
+
+                  const overdue = pendingTasks.filter(
+                    (t) => t.due_date && new Date(t.due_date) < todayStart
+                  );
+                  const dueToday = pendingTasks.filter(
+                    (t) =>
+                      t.due_date &&
+                      new Date(t.due_date) >= todayStart &&
+                      new Date(t.due_date) <= todayEnd
+                  );
+                  const upcoming = pendingTasks.filter(
+                    (t) => !t.due_date || new Date(t.due_date) > todayEnd
+                  );
+
+                  const groups = [
+                    { label: 'Overdue', items: overdue, tone: 'text-[#B91C1C] bg-[#FEF2F2]' },
+                    { label: 'Due Today', items: dueToday, tone: 'text-[#D97706] bg-[#FFFBEB]' },
+                    { label: 'Upcoming & Unscheduled', items: upcoming, tone: 'text-[#646B7A] bg-[#F4F5F7]' },
+                  ].filter((g) => g.items.length > 0);
+
+                  return (
+                    <div className="overflow-y-auto max-h-[calc(100vh-320px)] divide-y divide-[#E7EAF0]">
+                      {groups.map((grp) => (
+                        <div key={grp.label}>
+                          <div className="px-5 py-2 bg-[#FAFAFA] border-b border-[#E6E8EC] flex items-center justify-between">
+                            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#646B7A]">
+                              {grp.label}
+                            </span>
+                            <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full tabular-nums ${grp.tone}`}>
+                              {grp.items.length}
+                            </span>
+                          </div>
+                          <div className="divide-y divide-[#E7EAF0]">{grp.items.map(renderTaskRow)}</div>
+                        </div>
+                      ))}
+                    </div>
+                  );
+                })()
               ) : (
                 <div className="divide-y divide-[#E7EAF0] overflow-y-auto max-h-[calc(100vh-320px)] min-h-[250px]">
-                  {(taskFilter === 'all' ? tasks : pendingTasks).map(renderTaskRow)}
+                  {tasks.map(renderTaskRow)}
                 </div>
               )}
             </div>
           )}
         </div>
 
-        {/* TASK MODAL */}
-        {isTaskModalOpen && (
-          <div className="fixed inset-0 bg-[#171B26]/40 backdrop-blur-[2px] flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-xl shadow-[0_12px_36px_rgba(0,0,0,0.15)] border border-[#E7EAF0] max-w-lg w-full max-h-[85vh] flex flex-col overflow-hidden animate-in fade-in-50 zoom-in-95 duration-150">
-              <div className="px-6 py-4 border-b border-[#E7EAF0] flex items-center justify-between flex-shrink-0 bg-[#F8FAFC]">
-                <div>
-                  <h3 className="font-semibold text-[#171B26] text-sm">
-                    {editingTask ? 'Edit Task' : 'New Task'}
-                  </h3>
-                  <p className="text-[11px] text-[#697386] mt-0.5">
-                    Connect action items to leads, contacts, or deals
-                  </p>
-                </div>
-                <button
-                  onClick={() => setIsTaskModalOpen(false)}
-                  className="text-[#697386] hover:text-[#171B26] p-1 rounded-md hover:bg-[#F1F3F7] transition-colors"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              <form onSubmit={handleTaskSubmit} className="flex-1 flex flex-col overflow-hidden">
-                <div className="p-6 space-y-4 overflow-y-auto flex-1 no-scrollbar">
+        {/* TASK DRAWER */}
+        <SlideOverDrawer
+          open={isTaskModalOpen}
+          onClose={() => setIsTaskModalOpen(false)}
+          title={editingTask ? 'Edit Task' : 'New Task'}
+          subtitle="Connect action items to leads, contacts, or deals"
+        >
+          <form onSubmit={handleTaskSubmit} className="space-y-4">
+            <div className="space-y-4">
                 {isSuper && memberships.length > 0 && !editingTask && (
                   <div>
                     <label className="block text-[12px] font-medium text-[#171B26] mb-1.5">
@@ -832,27 +863,25 @@ export default function TasksPage() {
                 </div>
               </div>
 
-              <div className="px-6 py-4 border-t border-[#E7EAF0] bg-slate-50 flex items-center justify-end space-x-2 flex-shrink-0">
+              <div className="pt-4 border-t border-[#E6E8EC] flex items-center justify-end space-x-2">
                 <button
                   type="button"
                   onClick={() => setIsTaskModalOpen(false)}
-                  className="px-3.5 py-2 text-[13px] font-medium text-[#697386] hover:text-[#171B26] hover:bg-[#F1F3F7] rounded-md transition-colors"
+                  className="px-3.5 py-2 text-[13px] font-medium text-[#646B7A] hover:text-[#0A0D14] hover:bg-[#F4F5F7] rounded-md transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSavingTask}
-                  className="px-4 py-2 text-[13px] font-medium text-white bg-[#0A0D14] hover:bg-[#1E2433] rounded-md shadow-xs transition-colors flex items-center space-x-1 disabled:opacity-50"
+                  className="px-4 py-2 text-[13px] font-medium text-white bg-[#0A0D14] hover:bg-[#1E2433] rounded-md transition-colors flex items-center space-x-1 disabled:opacity-50"
                 >
                   {isSavingTask && <Loader2 className="w-3.5 h-3.5 animate-spin mr-1" />}
                   <span>{editingTask ? 'Save Changes' : 'Create Task'}</span>
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-        )}
+        </SlideOverDrawer>
 
         {/* In-UI Confirmation Dialog */}
         <ConfirmDialog

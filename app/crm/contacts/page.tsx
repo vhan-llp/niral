@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
+import { useRouter } from 'next/navigation';
 import { AppShell } from '../../../components/layout/app-shell';
 import { useWorkspace } from '../../../components/providers/workspace-provider';
 import { CRMService } from '../../../lib/services/crm-service';
@@ -46,6 +47,7 @@ import {
 import Link from 'next/link';
 
 export default function ContactsPage() {
+  const router = useRouter();
   const {
     currentOrg,
     currentRole,
@@ -167,6 +169,16 @@ export default function ContactsPage() {
       loadContacts();
     }
   }, [isWorkspaceLoading, orgIdsKey, loadContacts]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || isWorkspaceLoading) return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('new') === 'true') {
+      setEditingContact(null);
+      setIsModalOpen(true);
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+  }, [isWorkspaceLoading]);
 
   const handleOpenCreate = () => {
     setEditingContact(null);
@@ -653,7 +665,7 @@ export default function ContactsPage() {
                     return (
                       <tr
                         key={contact.id}
-                        onClick={() => setViewingContact(contact)}
+                        onClick={() => router.push(`/crm/contacts/${contact.id}`)}
                         className="hover:bg-[#F8FAFC] transition-colors cursor-pointer group"
                       >
                         {showOrgColumn && (
@@ -870,24 +882,15 @@ export default function ContactsPage() {
           )}
         </SlideOverDrawer>
 
-        {/* Create / Edit Modal */}
-        {isModalOpen && (
-          <div className="fixed inset-0 bg-[#171B26]/40 backdrop-blur-[2px] flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-xl shadow-[0_12px_36px_rgba(0,0,0,0.15)] border border-[#E7EAF0] max-w-lg w-full max-h-[85vh] flex flex-col overflow-hidden animate-in fade-in-50 zoom-in-95 duration-150">
-              <div className="px-6 py-4 border-b border-[#E7EAF0] flex items-center justify-between flex-shrink-0 bg-[#F8FAFC]">
-                <h3 className="font-semibold text-[#171B26] text-sm">
-                  {editingContact ? 'Edit Contact' : 'Create New Contact'}
-                </h3>
-                <button
-                  onClick={() => setIsModalOpen(false)}
-                  className="text-[#697386] hover:text-[#171B26] p-1 rounded-md hover:bg-[#F1F3F7] transition-colors"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              <form onSubmit={handleSubmit} className="flex-1 flex flex-col overflow-hidden">
-                <div className="p-6 space-y-4 overflow-y-auto flex-1 no-scrollbar">
+        {/* Create / Edit Contact Drawer */}
+        <SlideOverDrawer
+          open={isModalOpen}
+          onClose={() => setIsModalOpen(false)}
+          title={editingContact ? 'Edit Contact' : 'Create New Contact'}
+          subtitle="Manage customer, lead, or partner details"
+        >
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="space-y-4">
                 {isSuper && !editingContact && (
                   <div>
                     <label className="block text-xs font-medium text-slate-700 mb-1">
@@ -1096,46 +1099,42 @@ export default function ContactsPage() {
                 </div>
               </div>
 
-              <div className="px-6 py-4 border-t border-[#E7EAF0] bg-slate-50 flex items-center justify-end space-x-2 flex-shrink-0">
+              <div className="pt-4 border-t border-[#E6E8EC] flex items-center justify-end space-x-2">
                   <button
                     type="button"
                     onClick={() => setIsModalOpen(false)}
-                    className="px-3.5 py-2 text-[13px] font-medium text-[#697386] hover:text-[#171B26] hover:bg-[#F1F3F7] rounded-md transition-colors"
+                    className="px-3.5 py-2 text-[13px] font-medium text-[#646B7A] hover:text-[#0A0D14] hover:bg-[#F4F5F7] rounded-md transition-colors"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="px-4 py-2 text-[13px] font-medium text-white bg-[#0A0D14] hover:bg-[#1E2433] rounded-md shadow-xs transition-colors"
+                    className="px-4 py-2 text-[13px] font-medium text-white bg-[#0A0D14] hover:bg-[#1E2433] rounded-md transition-colors"
                   >
                     {editingContact ? 'Save Changes' : formData.status === 'lead' ? 'Save Contact & Create Lead' : 'Create Contact'}
                   </button>
                 </div>
               </form>
-            </div>
-          </div>
-        )}
-        {/* Quick Task for Contact Modal */}
-        {taskContact && (
-          <div className="fixed inset-0 bg-[#171B26]/40 backdrop-blur-[2px] flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-xl shadow-[0_12px_36px_rgba(0,0,0,0.15)] border border-[#E7EAF0] max-w-lg w-full max-h-[85vh] flex flex-col overflow-hidden animate-in fade-in-50 zoom-in-95 duration-150">
-              <div className="px-6 py-4 border-b border-[#E7EAF0] flex items-center justify-between flex-shrink-0 bg-[#F8FAFC]">
-                <div>
-                  <h3 className="font-semibold text-[#171B26] text-sm">Add Task for Contact</h3>
-                  <p className="text-[12px] text-[#3659C9] font-medium mt-0.5 truncate max-w-[280px]">
-                    {taskContact.first_name} {taskContact.last_name} {taskContact.company_name ? `(${taskContact.company_name})` : ''}
-                  </p>
-                </div>
-                <button
-                  onClick={() => setTaskContact(null)}
-                  className="text-[#697386] hover:text-[#171B26] p-1 rounded-md hover:bg-[#F1F3F7] transition-colors"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              <form onSubmit={handleCreateContactTask} className="flex-1 flex flex-col overflow-hidden">
-                <div className="p-6 space-y-4 overflow-y-auto flex-1 no-scrollbar">
+        </SlideOverDrawer>
+        {/* Quick Task for Contact Drawer */}
+        <SlideOverDrawer
+          open={Boolean(taskContact)}
+          onClose={() => {
+            setTaskContact(null);
+            setContactTaskTitle('');
+          }}
+          isDirty={Boolean(contactTaskTitle.trim())}
+          title="Add Task for Contact"
+          subtitle={
+            taskContact
+              ? `${taskContact.first_name} ${taskContact.last_name} ${
+                  taskContact.company_name ? `(${taskContact.company_name})` : ''
+                }`.trim()
+              : undefined
+          }
+        >
+              <form onSubmit={handleCreateContactTask} className="space-y-4">
+                <div className="space-y-4">
                   <div>
                     <label className="block text-[12px] font-medium text-[#171B26] mb-1.5">Task Title *</label>
                     <input
@@ -1144,7 +1143,7 @@ export default function ContactsPage() {
                       placeholder="e.g. Schedule product demo call"
                       value={contactTaskTitle}
                       onChange={(e) => setContactTaskTitle(e.target.value)}
-                      className="w-full text-[13px] rounded-md border border-[#E7EAF0] bg-white px-3 py-2 text-[#171B26] focus:outline-none focus:border-[#3659C9]"
+                      className="w-full text-[13px] rounded-md border border-[#E7EAF0] bg-white px-3 py-2 text-[#171B26] focus:outline-none focus:border-[#0A0D14]"
                       autoFocus
                     />
                   </div>
@@ -1156,7 +1155,7 @@ export default function ContactsPage() {
                         type="date"
                         value={contactTaskDueDate}
                         onChange={(e) => setContactTaskDueDate(e.target.value)}
-                        className="w-full text-[13px] rounded-md border border-[#E7EAF0] bg-white px-3 py-2 text-[#171B26] tabular-nums focus:outline-none focus:border-[#3659C9]"
+                        className="w-full text-[13px] rounded-md border border-[#E7EAF0] bg-white px-3 py-2 text-[#171B26] tabular-nums focus:outline-none focus:border-[#0A0D14]"
                       />
                     </div>
                     <div>
@@ -1179,31 +1178,33 @@ export default function ContactsPage() {
                   </div>
                 </div>
 
-                <div className="px-6 py-4 border-t border-[#E7EAF0] bg-slate-50 flex items-center justify-end space-x-2 flex-shrink-0">
+                <div className="pt-4 border-t border-[#E6E8EC] flex items-center justify-end space-x-2">
                   <button
                     type="button"
                     onClick={() => setTaskContact(null)}
-                    className="px-3.5 py-2 text-[13px] font-medium text-[#697386] hover:text-[#171B26] hover:bg-[#F1F3F7] rounded-md transition-colors"
+                    className="px-3.5 py-2 text-[13px] font-medium text-[#646B7A] hover:text-[#0A0D14] hover:bg-[#F4F5F7] rounded-md transition-colors"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={isSavingContactTask || !contactTaskTitle.trim()}
-                    className="px-4 py-2 text-[13px] font-medium text-white bg-[#0A0D14] hover:bg-[#1E2433] rounded-md shadow-xs transition-colors disabled:opacity-50"
+                    className="px-4 py-2 text-[13px] font-medium text-white bg-[#0A0D14] hover:bg-[#1E2433] rounded-md transition-colors disabled:opacity-50"
                   >
                     {isSavingContactTask ? 'Adding...' : 'Connect & Add Task'}
                   </button>
                 </div>
               </form>
-            </div>
-          </div>
-        )}
+        </SlideOverDrawer>
 
         {/* Contact Details Slide-Over Drawer */}
         <SlideOverDrawer
           open={Boolean(viewingContact)}
-          onClose={() => setViewingContact(null)}
+          onClose={() => {
+            setContactNoteText('');
+            setViewingContact(null);
+          }}
+          isDirty={Boolean(contactNoteText.trim())}
           title={viewingContact ? `${viewingContact.first_name} ${viewingContact.last_name}`.trim() : ''}
           subtitle={
             viewingContact

@@ -68,6 +68,22 @@ body {
   scrollbar-width: none;
 }
 
+/* Minimal Shimmer Sweep */
+@keyframes niralShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.niral-shimmer {
+  background: linear-gradient(90deg, #f1f3f6 25%, #e6e8ec 50%, #f1f3f6 75%);
+  background-size: 200% 100%;
+  animation: niralShimmer 1.5s ease-in-out infinite;
+}
+
 /* Dedicated inner scrollable container for data tables (Global) */
 .inner-table-container,
 .table-container,

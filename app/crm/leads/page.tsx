@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { AppShell } from '../../../components/layout/app-shell';
 import { useWorkspace } from '../../../components/providers/workspace-provider';
 import { CRMService, parseNumericValue } from '../../../lib/services/crm-service';
@@ -50,6 +51,7 @@ import {
 } from 'lucide-react';
 
 export default function LeadsPage() {
+  const router = useRouter();
   const {
     currentOrg,
     currentRole,
@@ -519,7 +521,7 @@ export default function LeadsPage() {
                     return (
                       <tr
                         key={lead.id}
-                        onClick={() => setViewingLead(lead)}
+                        onClick={() => router.push(`/crm/leads/${lead.id}`)}
                         className="hover:bg-[#F8FAFC] transition-colors cursor-pointer group"
                       >
                         {/* Organization Name Column for Super Admin / Multi-Org View */}

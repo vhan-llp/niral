@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
 import { AppShell } from '../../../components/layout/app-shell';
 import { useWorkspace } from '../../../components/providers/workspace-provider';
 import { CRMService, parseNumericValue } from '../../../lib/services/crm-service';
@@ -39,6 +40,7 @@ import {
 } from 'lucide-react';
 
 export default function DealsPage() {
+  const router = useRouter();
   const {
     currentOrg,
     currentRole,
@@ -165,6 +167,16 @@ export default function DealsPage() {
       loadPipelineData();
     }
   }, [isWorkspaceLoading, orgIdsKey, loadPipelineData]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || isWorkspaceLoading) return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('new') === 'true') {
+      setEditingDeal(null);
+      setIsModalOpen(true);
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+  }, [isWorkspaceLoading]);
 
   // Load connected tasks when viewing a deal
   const viewingDealOrgId = viewingDeal?.organization_id || currentOrg?.id;
@@ -837,8 +849,8 @@ export default function DealsPage() {
                           <div
                             className={`py-12 text-center text-xs rounded-md border border-dashed transition-all flex flex-col items-center justify-center ${
                               isDragOver
-                                ? 'border-[#3659C9] bg-[#F0F4FE] text-[#3659C9] font-medium'
-                                : 'border-[#E7EAF0] text-[#9AA2B1] bg-white/40'
+                                ? 'border-[#0A0D14] bg-[#F4F5F7] text-[#0A0D14] font-medium'
+                                : 'border-[#E6E8EC] text-[#9AA2B1] bg-white/40'
                             }`}
                           >
                             <BarChart3 className="w-5 h-5 text-[#9AA2B1] mb-1" />
@@ -856,10 +868,10 @@ export default function DealsPage() {
                                 draggable={canUpdate}
                                 onDragStart={(e) => handleDragStart(e, deal.id)}
                                 onDragEnd={handleDragEnd}
-                                onClick={() => setViewingDeal(deal)}
-                                className={`bg-white p-3 rounded-md border border-[#E7EAF0] shadow-[0_1px_2px_rgba(0,0,0,0.03)] hover:border-[#BAC0CE] hover:shadow-xs transition-all group relative border-l-2 cursor-pointer ${
+                                onClick={() => router.push(`/crm/deals/${deal.id}`)}
+                                className={`bg-white p-3.5 rounded-md border border-[#E6E8EC] hover:border-[#0A0D14]/40 transition-all group relative border-l-2 cursor-pointer ${
                                   canUpdate ? 'active:cursor-grabbing' : ''
-                                } ${isBeingDragged ? 'opacity-40 scale-95 border-dashed border-[#3659C9]' : ''}`}
+                                } ${isBeingDragged ? 'opacity-40 scale-95 border-dashed border-[#0A0D14]' : ''}`}
                                 style={{
                                   borderLeftColor: isWon ? '#047857' : stageColor,
                                 }}
@@ -1456,7 +1468,13 @@ export default function DealsPage() {
       {/* Slide-Over Drawer: View & Manage Deal Actions */}
       <SlideOverDrawer
         open={Boolean(viewingDeal)}
-        onClose={() => setViewingDeal(null)}
+        onClose={() => {
+          setDealNoteText('');
+          setNewTaskTitle('');
+          setIsAddingTask(false);
+          setViewingDeal(null);
+        }}
+        isDirty={Boolean(dealNoteText.trim() || newTaskTitle.trim())}
         title={viewingDeal?.title ?? ''}
         subtitle={viewingDeal?.organization?.name || 'Deal Details'}
         headerActions={
@@ -1719,7 +1737,33 @@ export default function DealsPage() {
                 </div>
 
                 {/* Quick Inline Activity Note */}
-                <div className="pt-2 border-t border-[#E7EAF0] space-y-2">
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    if (!viewingDeal || !viewingDealOrgId || !currentUser || !dealNoteText.trim()) return;
+                    setIsSavingDealNote(true);
+                    try {
+                      await CRMService.createActivity(
+                        viewingDealOrgId,
+                        {
+                          type: 'note',
+                          title: `Note on ${viewingDeal.title}`,
+                          description: dealNoteText.trim(),
+                          related_type: 'deal',
+                          related_id: viewingDeal.id,
+                        },
+                        currentUser.id
+                      );
+                      setDealNoteText('');
+                      toast.success('Activity logged to timeline');
+                    } catch (err: unknown) {
+                      toast.error(err instanceof Error ? err.message : 'Failed to log note');
+                    } finally {
+                      setIsSavingDealNote(false);
+                    }
+                  }}
+                  className="pt-2 border-t border-[#E7EAF0] space-y-2"
+                >
                   <label className="block text-[12px] font-semibold text-[#171B26]">
                     Log Activity Note
                   </label>
@@ -1732,37 +1776,14 @@ export default function DealsPage() {
                       className="flex-1 text-xs rounded border border-[#BAC0CE] bg-white px-2.5 py-1.5 focus:border-[#0A0D14] focus:outline-none"
                     />
                     <button
-                      type="button"
+                      type="submit"
                       disabled={isSavingDealNote || !dealNoteText.trim()}
-                      onClick={async () => {
-                        if (!viewingDeal || !viewingDealOrgId || !currentUser || !dealNoteText.trim()) return;
-                        setIsSavingDealNote(true);
-                        try {
-                          await CRMService.createActivity(
-                            viewingDealOrgId,
-                            {
-                              type: 'note',
-                              title: `Note on ${viewingDeal.title}`,
-                              description: dealNoteText.trim(),
-                              related_type: 'deal',
-                              related_id: viewingDeal.id,
-                            },
-                            currentUser.id
-                          );
-                          setDealNoteText('');
-                          toast.success('Activity logged to timeline');
-                        } catch (err: unknown) {
-                          toast.error(err instanceof Error ? err.message : 'Failed to log note');
-                        } finally {
-                          setIsSavingDealNote(false);
-                        }
-                      }}
                       className="px-2.5 py-1.5 text-xs font-medium bg-[#0A0D14] text-white rounded hover:bg-[#1E2433] transition-colors disabled:opacity-50"
                     >
                       {isSavingDealNote ? 'Saving...' : 'Log'}
                     </button>
                   </div>
-                </div>
+                </form>
 
                 {/* Status Action Buttons */}
                 {canUpdate && (
