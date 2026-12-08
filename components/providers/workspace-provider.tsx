@@ -4,6 +4,7 @@ import React, { createContext, useContext, useEffect, useState, useCallback, use
 import { MotionConfig } from 'framer-motion';
 import { CRMService, invalidateCRMCache } from '../../lib/services/crm-service';
 import { invalidateAppCache } from '../../lib/services/app-service';
+import { invalidateHRMCache } from '../../lib/services/hrm-service';
 import { useOrganizationStore } from '../../lib/stores/organization-store';
 import { UserProfile, Organization, MemberRole, MemberStatus } from '../../lib/types/crm';
 import { isSuperAdmin } from '../../lib/permissions';
@@ -290,6 +291,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     // Hydrate currentUser immediately from browser session cookie if present,
     // so landing/entry pages never flash "Sign in" when the auth cookie already exists.
     supabase.auth.getSession().then(({ data: { session } }: { data: { session: any } }) => {
+      const storeOrg = useOrganizationStore.getState().currentOrg;
       if (session?.user) {
         const u = session.user;
         setCurrentUser((prev) =>
@@ -302,8 +304,14 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
             updated_at: new Date().toISOString(),
           }
         );
+        // Unblock pages immediately if org state is already hydrated from localStorage;
+        // refreshWorkspace continues silently in the background to revalidate memberships/profile.
+        if (storeOrg) {
+          setIsInitialized(true);
+          setIsLoading(false);
+        }
       }
-      refreshWorkspace(Boolean(currentOrg || session?.user));
+      refreshWorkspace(Boolean(storeOrg || currentOrg || session?.user));
     });
 
     // Listen to Supabase auth state changes in real time
@@ -311,6 +319,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       if (event === 'SIGNED_OUT') {
         invalidateCRMCache();
         invalidateAppCache();
+        invalidateHRMCache();
         setCurrentUser(null);
         reset();
         router.push('/auth/login');
@@ -352,6 +361,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     // Invalidate CRM & App caches so the dashboard and modules load fresh data for the new organization
     invalidateCRMCache();
     invalidateAppCache();
+    invalidateHRMCache();
 
     // Instant switch in Zustand store & cookie
     setCurrentOrg(membership.organization, membership.role, membership.status);

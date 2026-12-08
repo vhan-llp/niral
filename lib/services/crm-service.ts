@@ -76,8 +76,9 @@ export interface DashboardMetrics {
   leadConversionRate: number;
 }
 
-// In-memory CRM cache for fast, seamless navigation
+// In-memory CRM cache + in-flight request deduplication for fast, seamless navigation
 const crmCache = new Map<string, { data: any; expiry: number }>();
+const inFlightCRM = new Map<string, Promise<any>>();
 
 function getCached<T>(key: string): T | null {
   const item = crmCache.get(key);
@@ -89,10 +90,20 @@ function getCached<T>(key: string): T | null {
   return item.data as T;
 }
 
-function setCached(key: string, data: any, ttlMs: number = 30000) {
+function setCached(key: string, data: any, ttlMs: number = 120000) {
   // Never cache empty arrays to prevent cache poisoning during auth initialization or race conditions
   if (Array.isArray(data) && data.length === 0) return;
   crmCache.set(key, { data, expiry: Date.now() + ttlMs });
+}
+
+function dedupCRM<T>(key: string, fn: () => Promise<T>): Promise<T> {
+  const existing = inFlightCRM.get(key);
+  if (existing) return existing as Promise<T>;
+  const promise = fn().finally(() => {
+    inFlightCRM.delete(key);
+  });
+  inFlightCRM.set(key, promise);
+  return promise;
 }
 
 export function invalidateCRMCache(prefix?: string) {
@@ -126,38 +137,46 @@ export const CRMService = {
     const cachedUser = getCached<UserProfile>('active_user');
     if (cachedUser) return cachedUser;
 
-    const supabase = createBrowserClient();
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-    
-    if (authError || !user) {
-      return null;
-    }
+    return dedupCRM('active_user', async () => {
+      const supabase = createBrowserClient();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      let user = session?.user ?? null;
+      if (!user) {
+        const { data, error: authError } = await supabase.auth.getUser();
+        if (authError || !data?.user) {
+          return null;
+        }
+        user = data.user;
+      }
 
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('*')
-      .eq('id', user.id)
-      .maybeSingle();
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('id, email, full_name, avatar_url, created_at, updated_at')
+        .eq('id', user.id)
+        .maybeSingle();
 
-    if (profile) {
-      const userProfile = profile as UserProfile;
-      setCached('active_user', userProfile, 60000);
-      return userProfile;
-    }
+      if (profile) {
+        const userProfile = profile as UserProfile;
+        setCached('active_user', userProfile, 120000);
+        return userProfile;
+      }
 
-    // If profile row doesn't exist yet, insert it from auth session
-    const newProfile: UserProfile = {
-      id: user.id,
-      email: user.email || '',
-      full_name: (user.user_metadata?.full_name as string) || (user.email ? user.email.split('@')[0] : 'User'),
-      avatar_url: (user.user_metadata?.avatar_url as string) || null,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    };
+      // If profile row doesn't exist yet, insert it from auth session
+      const newProfile: UserProfile = {
+        id: user.id,
+        email: user.email || '',
+        full_name: (user.user_metadata?.full_name as string) || (user.email ? user.email.split('@')[0] : 'User'),
+        avatar_url: (user.user_metadata?.avatar_url as string) || null,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      };
 
-    await supabase.from('profiles').upsert(newProfile);
-    setCached('active_user', newProfile, 60000);
-    return newProfile;
+      await supabase.from('profiles').upsert(newProfile);
+      setCached('active_user', newProfile, 120000);
+      return newProfile;
+    });
   },
 
   signOut: async (): Promise<void> => {
@@ -251,11 +270,15 @@ export const CRMService = {
         }
       }
 
-      if (targetEmail) {
+      const invClaimKey = `niral_inv_claimed_${userId}`;
+      const alreadyCheckedInv =
+        typeof window !== 'undefined' && sessionStorage.getItem(invClaimKey) === '1';
+
+      if (targetEmail && !alreadyCheckedInv) {
         cleanEmail = targetEmail;
         const { data: pendingInvs } = await supabase
           .from('organization_invitations')
-          .select('*')
+          .select('id, organization_id, role, invited_by')
           .ilike('email', targetEmail)
           .eq('status', 'pending');
 
@@ -280,6 +303,13 @@ export const CRMService = {
               .eq('id', inv.id);
           }
         }
+        if (typeof window !== 'undefined') {
+          try {
+            sessionStorage.setItem(invClaimKey, '1');
+          } catch {}
+        }
+      } else if (targetEmail) {
+        cleanEmail = targetEmail;
       }
     } catch (claimErr) {
       console.warn('Auto-claim invitations notice:', claimErr);
@@ -330,7 +360,7 @@ export const CRMService = {
             status: 'approved' as MemberStatus,
           }));
 
-          setCached(cacheKey, superAdminResult, 45000);
+          setCached(cacheKey, superAdminResult, 180000);
           return superAdminResult;
         }
       } catch (superAdminErr) {
@@ -361,7 +391,7 @@ export const CRMService = {
         status: item.status as MemberStatus,
       }));
 
-    setCached(cacheKey, result, 45000);
+    setCached(cacheKey, result, 180000);
     return result;
   },
 
@@ -1318,7 +1348,7 @@ export const CRMService = {
       leadConversionRate: conversionRate,
     };
 
-    setCached(cacheKey, result, 20000);
+    setCached(cacheKey, result, 60000);
     return result;
   },
 
@@ -1369,7 +1399,7 @@ export const CRMService = {
     }
     const list = (data || []) as Contact[];
     if (isDefaultQuery) {
-      setCached(cacheKey, list, 25000);
+      setCached(cacheKey, list, 120000);
     }
     return list;
   },
@@ -1495,7 +1525,7 @@ export const CRMService = {
       value: parseNumericValue(l.value),
     }));
     if (isDefaultQuery) {
-      setCached(cacheKey, list, 25000);
+      setCached(cacheKey, list, 120000);
     }
     return list;
   },
@@ -1951,7 +1981,7 @@ export const CRMService = {
     const { data, error } = await query;
     if (!error && data) {
       const list = data as Task[];
-      setCached(cacheKey, list, 25000);
+      setCached(cacheKey, list, 120000);
       return list;
     }
 
@@ -1984,7 +2014,7 @@ export const CRMService = {
 
     const assigneeIds = tasks.map((t: any) => t.assigned_to).filter(Boolean);
     if (assigneeIds.length === 0) {
-      setCached(cacheKey, tasks as Task[], 25000);
+      setCached(cacheKey, tasks as Task[], 120000);
       return tasks as Task[];
     }
 
@@ -1999,7 +2029,7 @@ export const CRMService = {
       assignee: profileMap.get(t.assigned_to) || null,
     })) as Task[];
 
-    setCached(cacheKey, result, 25000);
+    setCached(cacheKey, result, 120000);
     return result;
   },
 

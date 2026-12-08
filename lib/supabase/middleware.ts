@@ -23,6 +23,42 @@ export async function updateSession(request: NextRequest) {
       return supabaseResponse;
     }
 
+    const pathname = request.nextUrl.pathname;
+
+    // Skip auth network round-trips for Next.js link prefetches and webhooks
+    const isPrefetch =
+      request.headers.get('next-router-prefetch') === '1' ||
+      request.headers.get('purpose') === 'prefetch';
+    if (isPrefetch || pathname.startsWith('/api/webhooks')) {
+      return supabaseResponse;
+    }
+
+    const hasAuthCookie = request.cookies
+      .getAll()
+      .some((c) => c.name.startsWith('sb-') && c.name.includes('auth-token'));
+
+    // Fast-path: anonymous visitors on public pages need zero Supabase calls
+    if (!hasAuthCookie) {
+      const isPublicOrAuth =
+        pathname === '/' ||
+        pathname.startsWith('/auth') ||
+        pathname.startsWith('/onboarding') ||
+        pathname.startsWith('/api') ||
+        pathname === '/login' ||
+        pathname === '/register' ||
+        pathname === '/forgot-password' ||
+        pathname.startsWith('/invite') ||
+        pathname.startsWith('/_next');
+      if (isPublicOrAuth) {
+        return supabaseResponse;
+      }
+      const url = request.nextUrl.clone();
+      const originalTarget = `${pathname}${request.nextUrl.search}`;
+      url.pathname = '/auth/login';
+      url.searchParams.set('redirect', originalTarget);
+      return NextResponse.redirect(url);
+    }
+
     const supabase = createServerClient(supabaseUrl, supabaseKey, {
       cookies: {
         getAll() {
@@ -40,10 +76,21 @@ export async function updateSession(request: NextRequest) {
       },
     });
 
+    // Fast-path: read session locally from cookie first; only hit Supabase Auth API
+    // when the access token is missing or close to expiry (< 120s) so navigations
+    // don't pay a 150-400ms auth network round-trip on every single click.
     let user = null;
     try {
-      const { data } = await supabase.auth.getUser();
-      user = data?.user ?? null;
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      const expiresAtMs = session?.expires_at ? session.expires_at * 1000 : 0;
+      if (session?.user && expiresAtMs - Date.now() > 120_000) {
+        user = session.user;
+      } else {
+        const { data } = await supabase.auth.getUser();
+        user = data?.user ?? null;
+      }
     } catch {
       // Supabase auth service unreachable or invalid session token
       user = null;

@@ -59,13 +59,16 @@ export default function DashboardPage() {
     Promise.all([
       CRMService.getDashboardMetrics(effectiveOrgIds),
       CRMService.getDeals(effectiveOrgIds),
-      CRMService.getTasks(effectiveOrgIds),
     ])
-      .then(([data, dealsList, tasksList]) => {
+      .then(([data, dealsList]) => {
         if (isMounted) {
           setMetrics(data);
           setPipelineDeals(dealsList);
-          setOpenTasks(tasksList.filter((t) => t.status !== 'completed' && t.status !== 'cancelled'));
+          setOpenTasks(
+            (data.upcomingTasks || []).filter(
+              (t) => t.status !== 'completed' && t.status !== 'cancelled'
+            )
+          );
           setIsLoading(false);
         }
       })
