@@ -13,6 +13,7 @@ import {
   Package,
   BarChart3,
   CheckSquare,
+  Activity,
   Settings,
   UserCheck,
   X,
@@ -89,6 +90,7 @@ export function Sidebar({
       : []),
     { name: 'Deals', href: '/crm/deals', icon: BarChart3 },
     { name: 'Tasks', href: '/crm/tasks', icon: CheckSquare },
+    { name: 'Activities', href: '/crm/activities', icon: Activity },
     ...(canViewTeam ? [{ name: 'Team', href: '/team', icon: UserCheck }] : []),
   ];
 

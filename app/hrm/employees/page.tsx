@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { Users, Edit2, RefreshCw } from 'lucide-react';
-import { HrmShell, HrmAccessRestricted } from '../../../components/layout/hrm-shell';
+import { Users, Edit2, RefreshCw, Search } from 'lucide-react';
+import { HrmShell } from '../../../components/layout/hrm-shell';
 import { useWorkspace } from '../../../components/providers/workspace-provider';
 import { createClient } from '../../../lib/supabase/client';
 import { toast } from '../../../lib/stores/toast-store';
@@ -40,15 +40,20 @@ export default function HrmEmployeesPage() {
   const [editing, setEditing] = useState<EmployeeRow | null>(null);
   const [saving, setSaving] = useState(false);
   const [initializing, setInitializing] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
 
   const isAdmin = hasPermission(currentRole, currentStatus, 'members:manage_roles');
   const canView = canAccessHrmManagement(currentRole, currentStatus, true);
 
   const loadEmployees = useCallback(async () => {
-    if (!currentOrg?.id || !canView) return;
+    if (!currentOrg?.id) return;
     setLoading(true);
     try {
       const supabase = createClient();
+      const profileSelect = canView
+        ? 'organization_member_id, biometric_user_id, department, designation, joining_date, gender, reporting_manager_id'
+        : 'organization_member_id, department, designation, reporting_manager_id';
+
       const [{ data: members, error: memErr }, { data: profiles }] = await Promise.all([
         supabase
           .from('organization_members')
@@ -57,7 +62,7 @@ export default function HrmEmployeesPage() {
           .eq('status', 'approved'),
         supabase
           .from('hrm_employee_profiles')
-          .select('*')
+          .select(profileSelect)
           .eq('organization_id', currentOrg.id),
       ]);
 
@@ -210,25 +215,49 @@ export default function HrmEmployeesPage() {
     }
   }
 
+  const filteredEmployees = employees.filter((emp) => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      emp.fullName.toLowerCase().includes(q) ||
+      emp.email.toLowerCase().includes(q) ||
+      emp.department.toLowerCase().includes(q) ||
+      emp.designation.toLowerCase().includes(q)
+    );
+  });
+
   return (
     <HrmShell>
-      {!canView ? (
-        <HrmAccessRestricted description="Employee profiles and biometric mappings are only accessible to Owners, Admins, HR, and Managers." />
-      ) : (
       <div className="space-y-5">
         <PageHeader
-          title="Employees & Biometric IDs"
-          description="Map Bio Park B100 user IDs, reporting managers, and joining dates"
+          title={canView ? 'Employees & Directory' : 'People Directory'}
+          description={
+            canView
+              ? 'Team directory, biometric IDs, reporting managers, and joining dates'
+              : 'Browse teammates, departments, and roles across your organization'
+          }
           actions={
-            isAdmin ? (
-              <Button
-                onClick={handleInitializeBalances}
-                disabled={initializing || employees.length === 0}
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${initializing ? 'animate-spin' : ''}`} />
-                <span>{initializing ? 'Calculating...' : 'Sync Year-to-Date Leave Balances'}</span>
-              </Button>
-            ) : null
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative flex items-center">
+                <Search className="w-3.5 h-3.5 text-[#9AA2B1] absolute left-2.5 pointer-events-none" />
+                <Input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search people..."
+                  className="h-8 pl-8 w-44 sm:w-56"
+                />
+              </div>
+              {isAdmin && (
+                <Button
+                  onClick={handleInitializeBalances}
+                  disabled={initializing || employees.length === 0}
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${initializing ? 'animate-spin' : ''}`} />
+                  <span>{initializing ? 'Calculating...' : 'Sync Leave Balances'}</span>
+                </Button>
+              )}
+            </div>
           }
         />
 
@@ -330,27 +359,40 @@ export default function HrmEmployeesPage() {
         </SlideOverDrawer>
 
         <div className="rounded-lg border border-[#E7EAF0] bg-white overflow-hidden">
-          <div className="px-4 py-3 border-b border-[#E7EAF0] flex items-center gap-2 font-semibold text-[#171B26] text-sm">
-            <Users className="w-4 h-4 text-[#3659C9]" />
-            Organization Employees ({employees.length})
+          <div className="px-4 py-3 border-b border-[#E7EAF0] flex items-center justify-between gap-2 font-semibold text-[#171B26] text-sm">
+            <div className="flex items-center gap-2">
+              <Users className="w-4 h-4 text-[#0A0D14]" />
+              <span>Team Directory ({filteredEmployees.length})</span>
+            </div>
           </div>
           {loading ? (
-            <div className="p-6 text-xs text-[#697386]">Loading employees...</div>
+            <div className="p-6 text-xs text-[#697386]">Loading directory...</div>
+          ) : filteredEmployees.length === 0 ? (
+            <div className="p-6 text-xs text-[#697386]">No matching teammates found.</div>
           ) : (
             <div className="divide-y divide-[#E7EAF0]">
-              {employees.map((emp) => (
+              {filteredEmployees.map((emp) => (
                 <div
                   key={emp.memberId}
                   className="px-4 py-3 flex flex-wrap items-center justify-between gap-4 text-sm hover:bg-[#FAFBFD] transition-colors"
                 >
                   <div>
-                    <div className="font-medium text-[#171B26]">{emp.fullName}</div>
-                    <div className="text-xs text-[#697386]">
+                    <div className="flex items-center gap-2">
+                      <span className="font-medium text-[#171B26]">{emp.fullName}</span>
+                      <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-[#F4F5F7] border border-[#E6E8EC] text-[#646B7A]">
+                        {emp.role}
+                      </span>
+                    </div>
+                    <div className="text-xs text-[#697386] mt-0.5">
                       {emp.email}
                       {emp.designation ? ` · ${emp.designation}` : ''}
                       {emp.department ? ` (${emp.department})` : ''}
-                      {emp.biometricUserId ? ` · Bio ID: ${emp.biometricUserId}` : ' · No Bio ID'}
-                      {emp.joiningDate ? ` · Joined: ${emp.joiningDate}` : ''}
+                      {canView
+                        ? emp.biometricUserId
+                          ? ` · Bio ID: ${emp.biometricUserId}`
+                          : ' · No Bio ID'
+                        : ''}
+                      {canView && emp.joiningDate ? ` · Joined: ${emp.joiningDate}` : ''}
                     </div>
                   </div>
                   {isAdmin && (
@@ -365,7 +407,6 @@ export default function HrmEmployeesPage() {
           )}
         </div>
       </div>
-      )}
     </HrmShell>
   );
 }

@@ -51,8 +51,8 @@ export default function AppLauncherPage() {
   const isDisabled = Boolean((currentOrg as any)?.is_disabled);
 
   return (
-    <div className="min-h-screen bg-[#FAFAFA] text-[#0A0D14] flex flex-col">
-      <header className="border-b border-[#E6E8EC] bg-white px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+    <div className="min-h-screen bg-[#FAF9F6] text-[#0A0D14] flex flex-col">
+      <header className="border-b border-[#E5E2DC] bg-[#FAF9F6]/90 backdrop-blur-md px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
         <Link href="/" className="flex items-center gap-3 group">
           <img
             src="/niral-icon.png"
@@ -98,16 +98,16 @@ export default function AppLauncherPage() {
       <main className="flex-1 max-w-4xl w-full mx-auto px-6 py-12">
         <div className="mb-8">
           {isLoading ? (
-            <div className="h-4 w-36 rounded bg-slate-200/80 animate-pulse mb-2" />
+            <div className="h-4 w-36 rounded bg-[#E5E2DC]/80 animate-pulse mb-2" />
           ) : (
-            <p className="text-xs font-medium text-[#697386] mb-1">
+            <p className="text-xs font-medium text-[#5E6470] mb-1">
               {currentOrg?.name ?? 'No workspace selected'}
             </p>
           )}
-          <h1 className="text-2xl font-semibold tracking-tight text-[#171B26]">
+          <h1 className="text-2xl font-semibold tracking-tight text-[#0A0D14]">
             Applications
           </h1>
-          <p className="text-sm text-[#697386] mt-1">
+          <p className="text-sm text-[#5E6470] mt-1">
             Select an application enabled for your workspace.
           </p>
         </div>
@@ -173,7 +173,7 @@ export default function AppLauncherPage() {
                 <Link
                   key={app.slug}
                   href={app.base_path}
-                  className="group rounded-lg border border-[#E6E8EC] bg-white p-5 hover:border-[#0A0D14] transition-colors flex flex-col justify-between"
+                  className="group rounded-lg border border-[#E5E2DC] bg-white p-5 hover:border-[#0A0D14] transition-colors flex flex-col justify-between"
                 >
                   <div>
                     <div
@@ -187,7 +187,7 @@ export default function AppLauncherPage() {
                       {app.slug === 'hrm' ? 'Niral People' : app.slug === 'crm' ? 'Niral CRM' : app.name}
                     </h2>
                     {app.description && (
-                      <p className="text-[13px] text-[#646B7A] mt-1">
+                      <p className="text-[13px] text-[#5E6470] mt-1">
                         {app.description}
                       </p>
                     )}

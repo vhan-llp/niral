@@ -170,7 +170,22 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
 
     const refreshPromise = (async () => {
       try {
-        const user = await CRMService.getActiveUser();
+        let user = await CRMService.getActiveUser();
+        if (!user) {
+          const supabase = createClient();
+          const { data: { session } } = await supabase.auth.getSession();
+          if (session?.user) {
+            const u = session.user;
+            user = {
+              id: u.id,
+              email: u.email || '',
+              full_name: (u.user_metadata?.full_name as string) || (u.email ? u.email.split('@')[0] : 'User'),
+              avatar_url: (u.user_metadata?.avatar_url as string) || null,
+              created_at: new Date().toISOString(),
+              updated_at: new Date().toISOString(),
+            };
+          }
+        }
         setCurrentUser(user);
 
         if (!user) {
@@ -270,17 +285,36 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   }, [router, setCurrentOrg, setMemberships, reset]);
 
   useEffect(() => {
-    // Initial fetch - silent if we already have an active org
-    refreshWorkspace(Boolean(currentOrg));
+    const supabase = createClient();
+
+    // Hydrate currentUser immediately from browser session cookie if present,
+    // so landing/entry pages never flash "Sign in" when the auth cookie already exists.
+    supabase.auth.getSession().then(({ data: { session } }: { data: { session: any } }) => {
+      if (session?.user) {
+        const u = session.user;
+        setCurrentUser((prev) =>
+          prev ?? {
+            id: u.id,
+            email: u.email || '',
+            full_name: (u.user_metadata?.full_name as string) || (u.email ? u.email.split('@')[0] : 'User'),
+            avatar_url: (u.user_metadata?.avatar_url as string) || null,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          }
+        );
+      }
+      refreshWorkspace(Boolean(currentOrg || session?.user));
+    });
 
     // Listen to Supabase auth state changes in real time
-    const supabase = createClient();
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event: any, session: any) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event: any) => {
       if (event === 'SIGNED_OUT') {
+        invalidateCRMCache();
+        invalidateAppCache();
         setCurrentUser(null);
         reset();
         router.push('/auth/login');
-      } else if (event === 'SIGNED_IN') {
+      } else if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
         // Silent revalidation without triggering loading spinners
         refreshWorkspace(true);
       }
@@ -351,7 +385,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         currentRole,
         currentStatus,
         memberships,
-        isLoading: (!isInitialized && !currentOrg) || (isLoading && !currentOrg),
+        isLoading: !isInitialized || isLoading,
         isSwitchingOrg,
         switchingOrgName,
         setCurrentOrg,

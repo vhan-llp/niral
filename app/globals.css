@@ -31,7 +31,7 @@ body {
 }
 
 ::selection {
-  background-color: #DBEAFE;
+  background-color: #F4F1EA;
   color: #0A0D14;
 }
 
@@ -51,12 +51,12 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #D8DCE6;
+  background: #E5E2DC;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #BAC0CE;
+  background: #C8C3B8;
 }
 
 /* Hide scrollbar while preserving scroll functionality */

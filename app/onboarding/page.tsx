@@ -502,9 +502,9 @@ function OnboardingContent() {
   };
 
   return (
-    <div className="min-h-[100dvh] bg-white flex flex-col lg:flex-row font-sans selection:bg-[#0A0D14] selection:text-white">
+    <div className="min-h-[100dvh] bg-[#FAF9F6] flex flex-col lg:flex-row font-sans selection:bg-[#0A0D14] selection:text-white">
       {/* Mobile/Tablet Top Bar */}
-      <div className="lg:hidden flex items-center justify-between px-4 h-14 bg-white border-b border-[#E6E8EC] shrink-0">
+      <div className="lg:hidden flex items-center justify-between px-4 h-14 bg-[#FAF9F6]/90 backdrop-blur-md border-b border-[#E5E2DC] shrink-0">
         <Link href="/" className="flex items-center space-x-2">
           <img src="/niral-icon.png" alt="Niral" className="w-6 h-6 object-contain" />
           <img src="/niral-wordmark.png" alt="NIRAL" className="h-3.5 w-auto object-contain" />
@@ -519,8 +519,8 @@ function OnboardingContent() {
         </button>
       </div>
 
-      {/* LEFT COLUMN: Architectural Brand Panel */}
-      <aside className="hidden lg:flex lg:w-[45%] xl:w-[42%] min-h-[100dvh] bg-[#0A0D14] text-white p-10 xl:p-14 flex-col justify-between relative overflow-hidden shrink-0">
+      {/* LEFT COLUMN: Locked Architectural Brand Panel */}
+      <aside className="hidden lg:flex lg:w-[44%] xl:w-[42%] lg:h-[100dvh] lg:sticky lg:top-0 bg-[#0A0D14] text-white p-10 xl:p-14 flex-col justify-between relative overflow-hidden shrink-0">
         {/* Subtle Architectural Hairline Grid */}
         <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.035)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.035)_1px,transparent_1px)] bg-[size:48px_48px] pointer-events-none" />
 
@@ -561,9 +561,9 @@ function OnboardingContent() {
         </div>
       </aside>
 
-      {/* RIGHT COLUMN: Clean Form Canvas */}
-      <div className="flex-1 min-h-[calc(100dvh-3.5rem)] lg:min-h-[100dvh] bg-white p-5 sm:p-10 lg:p-14 flex flex-col items-center justify-center">
-        <div className={`${!currentUser ? 'max-w-[360px]' : 'max-w-lg'} w-full my-auto py-4 space-y-6`}>
+      {/* RIGHT COLUMN: Warm Alabaster Canvas */}
+      <div className="flex-1 min-h-[calc(100dvh-3.5rem)] lg:min-h-[100dvh] bg-[#FAF9F6] px-4 py-8 sm:p-10 lg:p-14 flex flex-col items-center">
+        <div className={`${!currentUser ? 'max-w-[380px]' : 'max-w-xl'} w-full my-auto space-y-6`}>
           {/* STATE 1: LOADING SESSION */}
           {isWorkspaceLoading ? (
             <div className="py-12 flex flex-col items-center justify-center space-y-3">
@@ -721,9 +721,9 @@ function OnboardingContent() {
             /* STATE 3: AUTHENTICATED -> WORKSPACE SELECTION OR CREATION */
             <div className="space-y-4">
               {/* Signed In User Banner */}
-              <div className="flex items-center justify-between pb-3 border-b border-[#E6E8EC] text-xs">
+              <div className="flex items-center justify-between pb-3 border-b border-[#E5E2DC] text-xs">
                 <div className="flex items-center space-x-2.5">
-                  <div className="w-7 h-7 rounded-full bg-[#F4F5F7] text-[#0A0D14] font-semibold flex items-center justify-center uppercase text-[11px]">
+                  <div className="w-7 h-7 rounded-full bg-[#F4F1EA] text-[#0A0D14] font-semibold flex items-center justify-center uppercase text-[11px]">
                     {currentUser?.email ? currentUser.email.charAt(0) : 'U'}
                   </div>
                   <div>
@@ -748,19 +748,21 @@ function OnboardingContent() {
 
               {/* STEP 2A: SELECT JOINED WORKSPACE */}
               {step === 'select' && (
-                <div className="bg-white rounded-lg shadow-sm border border-[#E7EAF0] p-6 sm:p-8 space-y-6">
+                <div className="bg-white rounded-xl border border-[#E5E2DC] p-6 sm:p-8 space-y-6 shadow-[0_16px_40px_-24px_rgba(10,13,20,0.12)]">
                   <div>
-                    <h1 className="text-xl font-bold text-[#171B26] tracking-tight">Select Workspace</h1>
-                    <p className="text-xs text-[#697386] mt-1">
+                    <h1 className="text-2xl font-bold text-[#0A0D14] tracking-[-0.025em]">
+                      Select Workspace
+                    </h1>
+                    <p className="text-sm text-[#5E6470] mt-1">
                       {selectedApps.hrm && !selectedApps.crm
-                        ? 'Choose an organization to launch Niral People (HRM), or set up a new company workspace.'
-                        : 'Choose an organization to launch Niral CRM, or set up a new company workspace.'}
+                        ? 'Choose an organization to launch Niral People, or create a new company workspace.'
+                        : 'Choose an organization to enter Niral, or set up a new company workspace.'}
                     </p>
                   </div>
 
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
-                      <h2 className="text-xs font-bold uppercase tracking-wider text-[#697386]">
+                      <h2 className="text-xs font-semibold uppercase tracking-wider text-[#5E6470]">
                         Joined Workspaces ({approvedMemberships.length})
                       </h2>
                       {isSuper && (
@@ -770,7 +772,7 @@ function OnboardingContent() {
                             setInviteSuccessLink(null);
                             setShowInviteModal(true);
                           }}
-                          className="inline-flex items-center space-x-1.5 px-2.5 py-1 text-xs font-semibold rounded-lg bg-[#EFF6FF] text-[#1D4ED8] hover:bg-[#DBEAFE] border border-[#BFDBFE] transition-colors cursor-pointer"
+                          className="inline-flex items-center space-x-1.5 px-2.5 py-1 text-xs font-medium rounded-md bg-[#F4F1EA] text-[#0A0D14] hover:bg-[#E5E2DC]/70 border border-[#E5E2DC] transition-colors cursor-pointer"
                         >
                           <UserPlus className="w-3.5 h-3.5" />
                           <span>Invite to Create Org</span>
@@ -786,7 +788,7 @@ function OnboardingContent() {
                           value={filterQuery}
                           onChange={(e) => setFilterQuery(e.target.value)}
                           placeholder="Search workspace..."
-                          className="w-full pl-10 pr-9 py-2 text-xs bg-[#F7F8FA] border border-[#E7EAF0] rounded-xl text-[#171B26] placeholder-[#9AA2B1] focus:outline-none focus:border-[#3659C9] focus:bg-white transition-colors"
+                          className="w-full pl-10 pr-9 py-2 text-xs bg-[#FAF9F6] border border-[#E5E2DC] rounded-lg text-[#0A0D14] placeholder-[#9AA2B1] focus:outline-none focus:border-[#0A0D14] focus:bg-white transition-colors"
                         />
                         {filterQuery && (
                           <button
@@ -801,36 +803,36 @@ function OnboardingContent() {
                     )}
 
                     {approvedMemberships.length === 0 ? (
-                      <div className="p-6 text-center rounded-xl border border-dashed border-[#E7EAF0] bg-[#F7F8FA]">
+                      <div className="p-6 text-center rounded-lg border border-dashed border-[#E5E2DC] bg-[#FAF9F6]">
                         <Briefcase className="w-8 h-8 text-[#9AA2B1] mx-auto mb-2" />
-                        <p className="text-sm font-semibold text-[#171B26]">No organizations joined yet</p>
-                        <p className="text-xs text-[#697386] mt-1">
+                        <p className="text-sm font-semibold text-[#0A0D14]">No organizations joined yet</p>
+                        <p className="text-xs text-[#5E6470] mt-1">
                           {canCreateOrg
-                            ? 'Create your first company below to launch your CRM workspace.'
-                            : 'Organization creation is restricted. Please contact a platform Super Admin to receive an invitation.'}
+                            ? 'Create your first company below to launch your Niral workspace.'
+                            : 'Organization creation is restricted. Request workspace access below or wait for an invitation.'}
                         </p>
                       </div>
                     ) : filteredApprovedMemberships.length === 0 ? (
-                      <div className="p-6 text-center rounded-xl border border-dashed border-[#E7EAF0] bg-[#F7F8FA]">
-                        <p className="text-sm font-semibold text-[#171B26]">No matching workspaces</p>
+                      <div className="p-6 text-center rounded-lg border border-dashed border-[#E5E2DC] bg-[#FAF9F6]">
+                        <p className="text-sm font-semibold text-[#0A0D14]">No matching workspaces</p>
                         <button
                           type="button"
                           onClick={() => setFilterQuery('')}
-                          className="text-xs text-[#3659C9] font-medium hover:underline mt-1"
+                          className="text-xs text-[#0A0D14] font-medium hover:underline mt-1"
                         >
                           Clear filter
                         </button>
                       </div>
                     ) : (
-                      <div className="space-y-2.5">
+                      <div className="space-y-2.5 max-h-[340px] overflow-y-auto pr-1">
                         {filteredApprovedMemberships.map((item) => (
                           <div
                             key={item.organization.id}
                             onClick={() => handleSelectOrg(item.organization.id)}
-                            className="p-3.5 rounded-xl border border-[#E7EAF0] hover:border-[#3659C9] hover:shadow-sm transition-all cursor-pointer bg-white flex items-center justify-between group"
+                            className="p-3.5 rounded-lg border border-[#E5E2DC] hover:border-[#0A0D14] transition-all cursor-pointer bg-white flex items-center justify-between gap-3 group"
                           >
                             <div className="flex items-center space-x-3 min-w-0">
-                              <div className="w-9 h-9 rounded-lg bg-slate-100 border border-[#E7EAF0] flex items-center justify-center text-[#171B26] overflow-hidden flex-shrink-0">
+                              <div className="w-10 h-10 rounded-lg bg-[#F4F1EA] border border-[#E5E2DC] flex items-center justify-center text-[#0A0D14] overflow-hidden flex-shrink-0">
                                 {item.organization.logo_url ? (
                                   <img
                                     src={item.organization.logo_url}
@@ -838,35 +840,36 @@ function OnboardingContent() {
                                     className="w-full h-full object-cover"
                                   />
                                 ) : (
-                                  <Building2 className="w-4 h-4 text-[#697386]" />
+                                  <Building2 className="w-4 h-4 text-[#5E6470]" />
                                 )}
                               </div>
                               <div className="min-w-0">
                                 <div className="flex items-center space-x-2">
-                                  <h3 className="font-bold text-[#171B26] text-xs sm:text-sm group-hover:text-[#3659C9] transition-colors truncate">
+                                  <h3 className="font-semibold text-[#0A0D14] text-sm truncate">
                                     {item.organization.name}
                                   </h3>
                                   <span
-                                    className={`text-[9px] font-semibold px-1.5 py-0.2 rounded border flex-shrink-0 ${
+                                    className={`text-[10px] font-medium px-2 py-0.5 rounded border flex-shrink-0 ${
                                       item.role === 'Owner'
-                                        ? 'bg-purple-50 text-purple-700 border-purple-200'
+                                        ? 'bg-[#F4F1EA] text-[#0A0D14] border-[#E5E2DC]'
                                         : item.role === 'Admin'
-                                        ? 'bg-blue-50 text-[#3659C9] border-blue-200'
-                                        : 'bg-slate-50 text-slate-700 border-slate-200'
+                                        ? 'bg-[#1246A8]/10 text-[#1246A8] border-[#1246A8]/20'
+                                        : 'bg-[#FAF9F6] text-[#5E6470] border-[#E5E2DC]'
                                     }`}
                                   >
                                     {item.role}
                                   </span>
                                 </div>
-                                <p className="text-[11px] text-[#697386] mt-0.5 truncate">
+                                <p className="text-xs text-[#5E6470] mt-0.5 truncate">
                                   {item.organization.industry || 'Business'} &bull; {item.organization.company_size || 'Team'}
                                 </p>
                               </div>
                             </div>
 
                             <button
+                              type="button"
                               disabled={Boolean(selectingOrgId)}
-                              className="flex items-center space-x-1 px-3 py-1.5 rounded-lg bg-[#F7F8FA] group-hover:bg-[#0A0D14] group-hover:text-white text-[#171B26] text-xs font-semibold transition-all disabled:opacity-50 flex-shrink-0"
+                              className="flex items-center space-x-1.5 px-3.5 py-1.5 rounded-md bg-[#F4F1EA] group-hover:bg-[#0A0D14] group-hover:text-white text-[#0A0D14] text-xs font-medium transition-colors disabled:opacity-50 flex-shrink-0"
                             >
                               {selectingOrgId === item.organization.id ? (
                                 <>
@@ -886,33 +889,33 @@ function OnboardingContent() {
                     )}
                   </div>
 
-                  <div className="pt-4 border-t border-[#E7EAF0]">
+                  <div className="pt-4 border-t border-[#E5E2DC]">
                     {canCreateOrg ? (
                       <div>
                         {hasOrgInvite && (
-                          <div className="mb-3 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 flex items-center space-x-2">
-                            <ShieldCheck className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+                          <div className="mb-3 p-3 rounded-lg bg-[#0D9488]/10 border border-[#0D9488]/25 text-xs text-[#0A0D14] flex items-center space-x-2">
+                            <ShieldCheck className="w-4 h-4 text-[#0D9488] flex-shrink-0" />
                             <span>
-                              <strong>Super Admin Invitation Active:</strong> You are authorized to create a new organization workspace.
+                              <strong>Invitation Active:</strong> You are authorized to create a new organization workspace.
                             </span>
                           </div>
                         )}
                         <div
                           onClick={() => setStep('create')}
-                          className="p-4 rounded-xl border-2 border-dashed border-[#BAC0CE] hover:border-[#3659C9] hover:bg-blue-50/20 text-left transition-all cursor-pointer flex items-center justify-between group"
+                          className="p-4 rounded-lg border border-dashed border-[#C8C3B8] hover:border-[#0A0D14] hover:bg-[#FAF9F6] text-left transition-all cursor-pointer flex items-center justify-between group"
                         >
                           <div className="flex items-center space-x-3">
-                            <div className="w-8 h-8 rounded-lg bg-blue-50 text-[#3659C9] flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
+                            <div className="w-9 h-9 rounded-lg bg-[#F4F1EA] text-[#0A0D14] flex items-center justify-center flex-shrink-0">
                               <Plus className="w-4 h-4" />
                             </div>
                             <div>
-                              <h3 className="font-bold text-[#171B26] text-xs sm:text-sm">Create New Organization</h3>
-                              <p className="text-[11px] text-[#697386] mt-0.5">
+                              <h3 className="font-semibold text-[#0A0D14] text-sm">Create New Organization</h3>
+                              <p className="text-xs text-[#5E6470] mt-0.5">
                                 Start a new company workspace as the <strong>Owner</strong>.
                               </p>
                             </div>
                           </div>
-                          <div className="flex items-center text-xs font-semibold text-[#3659C9] pl-2 flex-shrink-0">
+                          <div className="flex items-center text-xs font-semibold text-[#0A0D14] pl-2 flex-shrink-0">
                             <span>Create &rarr;</span>
                           </div>
                         </div>
@@ -1027,11 +1030,11 @@ function OnboardingContent() {
 
               {/* STEP 2B: CREATE NEW WORKSPACE */}
               {step === 'create' && (
-                <div className="bg-white rounded-lg shadow-sm border border-[#E7EAF0] p-6 sm:p-8 space-y-6">
-                  <div className="flex items-center justify-between pb-3 border-b border-[#E7EAF0]">
+                <div className="bg-white rounded-lg border border-[#E5E2DC] p-6 sm:p-8 space-y-6">
+                  <div className="flex items-center justify-between pb-3 border-b border-[#E5E2DC]">
                     <div>
-                      <h2 className="text-xl font-bold text-[#171B26]">Create Organization</h2>
-                      <p className="text-xs text-[#697386] mt-0.5">
+                      <h2 className="text-xl font-bold text-[#0A0D14]">Create Organization</h2>
+                      <p className="text-xs text-[#5E6470] mt-0.5">
                         Set up an isolated company workspace for Niral CRM.
                       </p>
                     </div>

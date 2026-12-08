@@ -4,7 +4,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { AppShell } from '../../../components/layout/app-shell';
 import { useWorkspace } from '../../../components/providers/workspace-provider';
 import { CRMService } from '../../../lib/services/crm-service';
-import { Contact, Lead } from '../../../lib/types/crm';
+import { Contact, Deal, Lead } from '../../../lib/types/crm';
 import { hasPermission } from '../../../lib/permissions';
 import { toast } from '../../../lib/stores/toast-store';
 import { ConfirmDialog } from '../../../components/ui/confirm-dialog';
@@ -59,6 +59,11 @@ export default function ContactsPage() {
     isLoading: isWorkspaceLoading,
   } = useWorkspace();
   const [contacts, setContacts] = useState<Contact[]>([]);
+  const [deals, setDeals] = useState<Deal[]>([]);
+  const [viewMode, setViewMode] = useState<'contacts' | 'companies'>('contacts');
+  const [selectedCompanyName, setSelectedCompanyName] = useState<string | null>(null);
+  const [contactNoteText, setContactNoteText] = useState('');
+  const [savingContactNote, setSavingContactNote] = useState(false);
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -144,8 +149,12 @@ export default function ContactsPage() {
     }
     setIsLoading(true);
     try {
-      const data = await CRMService.getContacts(effectiveOrgIds, debouncedSearch, statusFilter);
+      const [data, dealsData] = await Promise.all([
+        CRMService.getContacts(effectiveOrgIds, debouncedSearch, statusFilter),
+        CRMService.getDeals(effectiveOrgIds),
+      ]);
       setContacts(data);
+      setDeals(dealsData);
     } catch (err) {
       console.error(err);
     } finally {
@@ -350,6 +359,81 @@ export default function ContactsPage() {
 
   const showOrgColumn = isSuper || effectiveOrgIds.length > 1;
 
+  // Group contacts & deals by company_name for the "By Company" rollup view
+  const companySummaries = React.useMemo(() => {
+    const map = new Map<
+      string,
+      {
+        name: string;
+        contacts: Contact[];
+        deals: Deal[];
+        openPipelineValue: number;
+        wonValue: number;
+      }
+    >();
+
+    contacts.forEach((c) => {
+      const key = (c.company_name || 'Independent / Unassigned').trim();
+      if (!map.has(key)) {
+        map.set(key, { name: key, contacts: [], deals: [], openPipelineValue: 0, wonValue: 0 });
+      }
+      map.get(key)!.contacts.push(c);
+    });
+
+    deals.forEach((d) => {
+      const contactCompany = d.contact?.company_name?.trim();
+      if (!contactCompany) return;
+      if (!map.has(contactCompany)) {
+        map.set(contactCompany, {
+          name: contactCompany,
+          contacts: [],
+          deals: [],
+          openPipelineValue: 0,
+          wonValue: 0,
+        });
+      }
+      const entry = map.get(contactCompany)!;
+      entry.deals.push(d);
+      if (d.status === 'open') entry.openPipelineValue += Number(d.value) || 0;
+      if (d.status === 'won') entry.wonValue += Number(d.value) || 0;
+    });
+
+    return Array.from(map.values()).sort(
+      (a, b) => b.openPipelineValue - a.openPipelineValue || b.contacts.length - a.contacts.length
+    );
+  }, [contacts, deals]);
+
+  const activeCompanySummary = selectedCompanyName
+    ? companySummaries.find((c) => c.name === selectedCompanyName) ?? null
+    : null;
+
+  const handleLogContactNote = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!viewingContact || !currentUser?.id || !contactNoteText.trim()) return;
+    const targetOrgId = viewingContact.organization_id || currentOrg?.id;
+    if (!targetOrgId) return;
+    setSavingContactNote(true);
+    try {
+      await CRMService.createActivity(
+        targetOrgId,
+        {
+          type: 'note',
+          title: `Note on ${viewingContact.first_name} ${viewingContact.last_name}`,
+          description: contactNoteText.trim(),
+          related_type: 'contact',
+          related_id: viewingContact.id,
+        },
+        currentUser.id
+      );
+      toast.success('Activity note logged');
+      setContactNoteText('');
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Failed to log note');
+    } finally {
+      setSavingContactNote(false);
+    }
+  };
+
   return (
     <AppShell>
       <div className="space-y-6">
@@ -365,15 +449,41 @@ export default function ContactsPage() {
                 : `Manage customers, leads, and partner contacts for ${currentOrg?.name}.`}
             </p>
           </div>
-          {canCreate && (
-            <button
-              onClick={handleOpenCreate}
-              className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-md bg-[#0A0D14] hover:bg-[#1E2433] text-white text-[13px] font-medium shadow-[0_1px_2px_rgba(54,89,201,0.2)] transition-colors"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Create Contact</span>
-            </button>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex rounded-md border border-[#E6E8EC] bg-[#F4F5F7] p-0.5">
+              <button
+                type="button"
+                onClick={() => setViewMode('contacts')}
+                className={`px-2.5 py-1 text-xs font-medium rounded transition-colors ${
+                  viewMode === 'contacts'
+                    ? 'bg-white text-[#0A0D14] shadow-xs'
+                    : 'text-[#646B7A] hover:text-[#0A0D14]'
+                }`}
+              >
+                Contacts
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('companies')}
+                className={`px-2.5 py-1 text-xs font-medium rounded transition-colors ${
+                  viewMode === 'companies'
+                    ? 'bg-white text-[#0A0D14] shadow-xs'
+                    : 'text-[#646B7A] hover:text-[#0A0D14]'
+                }`}
+              >
+                By Company
+              </button>
+            </div>
+            {canCreate && (
+              <button
+                onClick={handleOpenCreate}
+                className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-md bg-[#0A0D14] hover:bg-[#1E2433] text-white text-[13px] font-medium shadow-[0_1px_2px_rgba(54,89,201,0.2)] transition-colors"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Create Contact</span>
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Contacts KPI Quick Stats */}
@@ -451,7 +561,62 @@ export default function ContactsPage() {
           )}
         </FilterBar>
 
-        {/* Table with Dedicated Inner Scroll & Sticky Header */}
+        {viewMode === 'companies' ? (
+          <div className="bg-white rounded-lg border border-[#E7EAF0] overflow-hidden">
+            <div className="inner-table-container">
+              <table className="w-full text-left text-sm">
+                <thead className="sticky-table-header text-slate-600 font-semibold uppercase tracking-wider text-[11px]">
+                  <tr>
+                    <th className="py-3 px-4">Company</th>
+                    <th className="py-3 px-4">Contacts</th>
+                    <th className="py-3 px-4">Active Deals</th>
+                    <th className="py-3 px-4">Open Pipeline</th>
+                    <th className="py-3 px-4 text-right">Won Revenue</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {companySummaries.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="py-12 text-center text-sm text-slate-500">
+                        No company accounts found for the current filter.
+                      </td>
+                    </tr>
+                  ) : (
+                    companySummaries.map((comp) => (
+                      <tr
+                        key={comp.name}
+                        onClick={() => setSelectedCompanyName(comp.name)}
+                        className="hover:bg-[#F8FAFC] transition-colors cursor-pointer"
+                      >
+                        <td className="py-3.5 px-4 font-semibold text-[#171B26]">
+                          <div className="flex items-center gap-2.5">
+                            <div className="w-7 h-7 rounded-md bg-[#F4F5F7] border border-[#E6E8EC] flex items-center justify-center">
+                              <Building className="w-3.5 h-3.5 text-[#0A0D14]" />
+                            </div>
+                            <span>{comp.name}</span>
+                          </div>
+                        </td>
+                        <td className="py-3.5 px-4 text-[#697386] tabular-nums">
+                          {comp.contacts.length}
+                        </td>
+                        <td className="py-3.5 px-4 text-[#697386] tabular-nums">
+                          {comp.deals.filter((d) => d.status === 'open').length}
+                        </td>
+                        <td className="py-3.5 px-4 font-medium text-[#0A0D14] tabular-nums">
+                          ₹{comp.openPipelineValue.toLocaleString('en-IN')}
+                        </td>
+                        <td className="py-3.5 px-4 text-right font-medium text-emerald-700 tabular-nums">
+                          ₹{comp.wonValue.toLocaleString('en-IN')}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ) : (
+        /* Table with Dedicated Inner Scroll & Sticky Header */
         <div className="bg-white rounded-lg border border-[#E7EAF0] overflow-hidden">
           <div className="inner-table-container">
             <table className="w-full text-left text-sm">
@@ -625,6 +790,85 @@ export default function ContactsPage() {
             </table>
           </div>
         </div>
+        )}
+
+        {/* Company Rollup Drawer */}
+        <SlideOverDrawer
+          open={Boolean(activeCompanySummary)}
+          onClose={() => setSelectedCompanyName(null)}
+          title={activeCompanySummary?.name || 'Company Account'}
+          subtitle={`${activeCompanySummary?.contacts.length || 0} contacts · ${activeCompanySummary?.deals.length || 0} deals`}
+        >
+          {activeCompanySummary && (
+            <div className="space-y-6">
+              <div className="grid grid-cols-2 gap-3">
+                <div className="p-3.5 rounded-lg bg-[#F7F8FA] border border-[#E7EAF0]">
+                  <span className="text-[11px] font-medium text-[#697386]">Open Pipeline</span>
+                  <div className="text-base font-semibold text-[#0A0D14] mt-0.5 tabular-nums">
+                    ₹{activeCompanySummary.openPipelineValue.toLocaleString('en-IN')}
+                  </div>
+                </div>
+                <div className="p-3.5 rounded-lg bg-[#F7F8FA] border border-[#E7EAF0]">
+                  <span className="text-[11px] font-medium text-[#697386]">Won Revenue</span>
+                  <div className="text-base font-semibold text-emerald-700 mt-0.5 tabular-nums">
+                    ₹{activeCompanySummary.wonValue.toLocaleString('en-IN')}
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-[#697386]">
+                  Contacts ({activeCompanySummary.contacts.length})
+                </h4>
+                <div className="divide-y divide-[#E7EAF0] border border-[#E7EAF0] rounded-lg">
+                  {activeCompanySummary.contacts.map((c) => (
+                    <div key={c.id} className="p-3 flex items-center justify-between text-xs">
+                      <div>
+                        <p className="font-semibold text-[#0A0D14]">
+                          {c.first_name} {c.last_name}
+                        </p>
+                        <p className="text-[#697386]">{c.email || c.phone || c.job_title || 'No email'}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedCompanyName(null);
+                          setViewingContact(c);
+                        }}
+                        className="text-xs font-medium text-[#0A0D14] hover:underline"
+                      >
+                        Inspect →
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-[#697386]">
+                  Deals ({activeCompanySummary.deals.length})
+                </h4>
+                {activeCompanySummary.deals.length === 0 ? (
+                  <p className="text-xs text-[#697386]">No deals linked to this company yet.</p>
+                ) : (
+                  <div className="divide-y divide-[#E7EAF0] border border-[#E7EAF0] rounded-lg">
+                    {activeCompanySummary.deals.map((d) => (
+                      <div key={d.id} className="p-3 flex items-center justify-between text-xs">
+                        <div>
+                          <p className="font-semibold text-[#0A0D14]">{d.title}</p>
+                          <p className="text-[#697386] capitalize">{d.status}</p>
+                        </div>
+                        <span className="font-semibold text-[#0A0D14] tabular-nums">
+                          ₹{Number(d.value || 0).toLocaleString('en-IN')}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </SlideOverDrawer>
 
         {/* Create / Edit Modal */}
         {isModalOpen && (
@@ -1100,6 +1344,28 @@ export default function ContactsPage() {
                   </div>
                 </div>
               )}
+
+              {/* Quick Inline Activity Note */}
+              <form onSubmit={handleLogContactNote} className="pt-4 border-t border-[#E7EAF0] space-y-2.5">
+                <span className="text-xs font-semibold text-[#0A0D14] block">
+                  Log Quick Activity Note
+                </span>
+                <Textarea
+                  value={contactNoteText}
+                  onChange={(e) => setContactNoteText(e.target.value)}
+                  rows={2}
+                  placeholder="Write a call summary or follow-up note..."
+                />
+                <div className="flex justify-end">
+                  <button
+                    type="submit"
+                    disabled={savingContactNote || !contactNoteText.trim()}
+                    className="px-3 py-1.5 text-xs font-medium text-white bg-[#0A0D14] hover:bg-[#1E2433] rounded-md disabled:opacity-50 transition-colors"
+                  >
+                    {savingContactNote ? 'Logging...' : 'Log Activity'}
+                  </button>
+                </div>
+              </form>
             </div>
           )}
         </SlideOverDrawer>

@@ -27,9 +27,10 @@ import { toast } from '../../lib/stores/toast-store';
 
 const hrmNav = [
   { name: 'Leave & WFH', href: '/hrm', icon: Calendar, roles: null },
+  { name: 'Team Calendar', href: '/hrm/calendar', icon: CalendarDays, roles: null },
   { name: 'Team Requests', href: '/hrm/team-requests', icon: Inbox, roles: ['owner', 'admin', 'hr', 'manager'] },
-  { name: 'Attendance', href: '/hrm/attendance', icon: Clock, roles: ['owner', 'admin', 'hr', 'manager'] },
-  { name: 'Employees', href: '/hrm/employees', icon: Users, roles: ['owner', 'admin', 'hr', 'manager'] },
+  { name: 'Attendance', href: '/hrm/attendance', icon: Clock, roles: null },
+  { name: 'Directory', href: '/hrm/employees', icon: Users, roles: null },
   { name: 'Holidays', href: '/hrm/holidays', icon: CalendarDays, roles: null },
   { name: 'Policy Settings', href: '/hrm/settings', icon: Settings, roles: ['owner', 'admin', 'hr'] },
 ];

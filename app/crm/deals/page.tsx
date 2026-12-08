@@ -74,6 +74,8 @@ export default function DealsPage() {
   const [isAddingTask, setIsAddingTask] = useState(false);
   const [newTaskTitle, setNewTaskTitle] = useState('');
   const [isSavingDealTask, setIsSavingDealTask] = useState(false);
+  const [dealNoteText, setDealNoteText] = useState('');
+  const [isSavingDealNote, setIsSavingDealNote] = useState(false);
 
   // Deal Modal (Create & Edit)
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -1714,6 +1716,52 @@ export default function DealsPage() {
                       ))}
                     </div>
                   )}
+                </div>
+
+                {/* Quick Inline Activity Note */}
+                <div className="pt-2 border-t border-[#E7EAF0] space-y-2">
+                  <label className="block text-[12px] font-semibold text-[#171B26]">
+                    Log Activity Note
+                  </label>
+                  <div className="flex items-center space-x-1.5">
+                    <input
+                      type="text"
+                      value={dealNoteText}
+                      onChange={(e) => setDealNoteText(e.target.value)}
+                      placeholder="Call outcome, pricing feedback, next step..."
+                      className="flex-1 text-xs rounded border border-[#BAC0CE] bg-white px-2.5 py-1.5 focus:border-[#0A0D14] focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      disabled={isSavingDealNote || !dealNoteText.trim()}
+                      onClick={async () => {
+                        if (!viewingDeal || !viewingDealOrgId || !currentUser || !dealNoteText.trim()) return;
+                        setIsSavingDealNote(true);
+                        try {
+                          await CRMService.createActivity(
+                            viewingDealOrgId,
+                            {
+                              type: 'note',
+                              title: `Note on ${viewingDeal.title}`,
+                              description: dealNoteText.trim(),
+                              related_type: 'deal',
+                              related_id: viewingDeal.id,
+                            },
+                            currentUser.id
+                          );
+                          setDealNoteText('');
+                          toast.success('Activity logged to timeline');
+                        } catch (err: unknown) {
+                          toast.error(err instanceof Error ? err.message : 'Failed to log note');
+                        } finally {
+                          setIsSavingDealNote(false);
+                        }
+                      }}
+                      className="px-2.5 py-1.5 text-xs font-medium bg-[#0A0D14] text-white rounded hover:bg-[#1E2433] transition-colors disabled:opacity-50"
+                    >
+                      {isSavingDealNote ? 'Saving...' : 'Log'}
+                    </button>
+                  </div>
                 </div>
 
                 {/* Status Action Buttons */}

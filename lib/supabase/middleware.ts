@@ -49,6 +49,26 @@ export async function updateSession(request: NextRequest) {
       user = null;
     }
 
+    const isAuthEntryPage =
+      request.nextUrl.pathname.startsWith('/auth/login') ||
+      request.nextUrl.pathname.startsWith('/auth/register') ||
+      request.nextUrl.pathname === '/login' ||
+      request.nextUrl.pathname === '/register';
+
+    if (user && isAuthEntryPage) {
+      const redirectTo = request.nextUrl.searchParams.get('redirect');
+      const url = request.nextUrl.clone();
+      if (redirectTo && redirectTo.startsWith('/') && !redirectTo.startsWith('//')) {
+        const [path, query] = redirectTo.split('?');
+        url.pathname = path;
+        url.search = query ? `?${query}` : '';
+      } else {
+        url.pathname = '/apps';
+        url.search = '';
+      }
+      return NextResponse.redirect(url);
+    }
+
     const isAuthPage =
       request.nextUrl.pathname.startsWith('/auth') ||
       request.nextUrl.pathname.startsWith('/onboarding') ||
@@ -65,7 +85,9 @@ export async function updateSession(request: NextRequest) {
       request.nextUrl.pathname !== '/'
     ) {
       const url = request.nextUrl.clone();
+      const originalTarget = `${request.nextUrl.pathname}${request.nextUrl.search}`;
       url.pathname = '/auth/login';
+      url.searchParams.set('redirect', originalTarget);
       return NextResponse.redirect(url);
     }
   } catch (err) {

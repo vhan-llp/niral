@@ -30,7 +30,7 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F8FA] flex flex-col justify-center items-center p-4 sm:p-6">
+    <div className="min-h-screen bg-[#FAF9F6] flex flex-col justify-center items-center p-4 sm:p-6">
       <div className="max-w-sm w-full space-y-5">
         <div className="flex items-center justify-between">
           <Link href="/" className="flex items-center space-x-2">
@@ -39,17 +39,17 @@ export default function ForgotPasswordPage() {
           </Link>
           <Link
             href="/onboarding?mode=signin"
-            className="inline-flex items-center space-x-1 text-xs font-medium text-[#697386] hover:text-[#171B26] transition-colors"
+            className="inline-flex items-center space-x-1 text-xs font-medium text-[#5E6470] hover:text-[#0A0D14] transition-colors"
           >
             <ChevronLeft className="w-3.5 h-3.5" />
             <span>Back to Sign In</span>
           </Link>
         </div>
 
-        <div className="bg-white rounded-lg border border-[#E7EAF0] p-6 space-y-5">
+        <div className="bg-white rounded-lg border border-[#E5E2DC] p-6 space-y-5">
           <div>
-            <h1 className="text-lg font-semibold text-[#171B26] tracking-tight">Reset your password</h1>
-            <p className="text-xs text-[#697386] mt-1">
+            <h1 className="text-lg font-semibold text-[#0A0D14] tracking-tight">Reset your password</h1>
+            <p className="text-xs text-[#5E6470] mt-1">
               Enter your email and we&apos;ll send you a reset link.
             </p>
           </div>
@@ -66,7 +66,7 @@ export default function ForgotPasswordPage() {
               <p className="font-medium text-sm">Reset instructions sent</p>
               <p className="text-emerald-700">Check your inbox for the reset link.</p>
               <div className="pt-1">
-                <Link href="/onboarding?mode=signin" className="font-medium text-[#3659C9] hover:underline">
+                <Link href="/onboarding?mode=signin" className="font-medium text-[#0A0D14] hover:underline">
                   Return to Sign In
                 </Link>
               </div>

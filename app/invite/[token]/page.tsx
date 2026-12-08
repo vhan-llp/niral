@@ -44,9 +44,9 @@ export default function InviteAcceptancePage() {
   };
 
   return (
-    <div className="min-h-[100dvh] bg-[#FAFAFA] flex flex-col">
+    <div className="min-h-[100dvh] bg-[#FAF9F6] flex flex-col">
       <div className="flex-1 flex items-center justify-center p-5">
-        <div className="max-w-md w-full bg-white rounded-lg border border-[#E6E8EC] p-7 text-center">
+        <div className="max-w-md w-full bg-white rounded-lg border border-[#E5E2DC] p-7 text-center">
           <img
             src="/niral-icon.png"
             alt="Niral"
@@ -57,16 +57,16 @@ export default function InviteAcceptancePage() {
             alt="NIRAL"
             className="h-4 w-auto object-contain mx-auto mb-3"
           />
-          <p className="text-xs text-[#646B7A] mt-1">
+          <p className="text-xs text-[#5E6470] mt-1">
             You have received an invitation to join a workspace on Niral.
           </p>
 
-          <div className="my-5 p-3.5 bg-[#F4F5F7] border border-[#E6E8EC] rounded-md text-left text-xs space-y-2">
-            <div className="flex items-center justify-between text-[#646B7A]">
+          <div className="my-5 p-3.5 bg-[#F4F1EA] border border-[#E5E2DC] rounded-md text-left text-xs space-y-2">
+            <div className="flex items-center justify-between text-[#5E6470]">
               <span>Token</span>
               <span className="font-mono text-[#0A0D14]">{token.substring(0, 16)}...</span>
             </div>
-            <div className="flex items-center justify-between text-[#646B7A]">
+            <div className="flex items-center justify-between text-[#5E6470]">
               <span>Signed In As</span>
               <span className="font-medium text-[#0A0D14]">{currentUser?.email || 'Not signed in'}</span>
             </div>
@@ -86,7 +86,7 @@ export default function InviteAcceptancePage() {
             </div>
           ) : !currentUser ? (
             <div className="space-y-3">
-              <p className="text-xs text-[#646B7A] mb-2">
+              <p className="text-xs text-[#5E6470] mb-2">
                 Please sign in or create an account with your invited email address to join this workspace.
               </p>
               <button
@@ -110,7 +110,7 @@ export default function InviteAcceptancePage() {
 
               <button
                 onClick={() => router.push('/apps')}
-                className="w-full py-2 text-xs font-medium text-[#646B7A] hover:text-[#0A0D14] cursor-pointer"
+                className="w-full py-2 text-xs font-medium text-[#5E6470] hover:text-[#0A0D14] cursor-pointer"
               >
                 Decline or Return to App
               </button>

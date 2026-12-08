@@ -4,6 +4,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { AppShell } from '../../../components/layout/app-shell';
 import { useWorkspace } from '../../../components/providers/workspace-provider';
 import { CRMService, DashboardMetrics, DashboardRecentRegistration, parseNumericValue } from '../../../lib/services/crm-service';
+import { Deal, Task } from '../../../lib/types/crm';
 import { isBharatPlay } from '../../../lib/permissions';
 import { Skeleton } from '../../../components/ui/skeleton';
 import { PageHeader } from '../../../components/ui/page-header';
@@ -40,6 +41,8 @@ export default function DashboardPage() {
     isLoading: workspaceLoading,
   } = useWorkspace();
   const [metrics, setMetrics] = useState<DashboardMetrics | null>(null);
+  const [pipelineDeals, setPipelineDeals] = useState<Deal[]>([]);
+  const [openTasks, setOpenTasks] = useState<Task[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedReg, setSelectedReg] = useState<DashboardRecentRegistration | null>(null);
 
@@ -53,10 +56,16 @@ export default function DashboardPage() {
       setIsLoading(true);
     }
 
-    CRMService.getDashboardMetrics(effectiveOrgIds)
-      .then((data) => {
+    Promise.all([
+      CRMService.getDashboardMetrics(effectiveOrgIds),
+      CRMService.getDeals(effectiveOrgIds),
+      CRMService.getTasks(effectiveOrgIds),
+    ])
+      .then(([data, dealsList, tasksList]) => {
         if (isMounted) {
           setMetrics(data);
+          setPipelineDeals(dealsList);
+          setOpenTasks(tasksList.filter((t) => t.status !== 'completed' && t.status !== 'cancelled'));
           setIsLoading(false);
         }
       })
@@ -412,6 +421,99 @@ export default function DashboardPage() {
               </div>
             </div>
           )}
+        </div>
+
+        {/* Pipeline Stage Breakdown & Due/Overdue Tasks */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div className="bg-white rounded-lg border border-[#E7EAF0] p-5 space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-semibold text-[#171B26]">Open Pipeline by Stage</h3>
+                <p className="text-xs text-[#697386]">Active deal volume grouped across pipeline stages</p>
+              </div>
+              <Link href="/crm/deals" className="text-xs text-[#3659C9] hover:underline font-medium flex items-center">
+                <span>Board</span>
+                <ArrowRight className="w-3 h-3 ml-1" />
+              </Link>
+            </div>
+            {(() => {
+              const stageMap = new Map<string, { name: string; count: number; total: number }>();
+              pipelineDeals
+                .filter((d) => d.status === 'open')
+                .forEach((d) => {
+                  const stageName = d.stage?.name || 'Unstaged';
+                  const cur = stageMap.get(stageName) ?? { name: stageName, count: 0, total: 0 };
+                  cur.count += 1;
+                  cur.total += parseNumericValue(d.value);
+                  stageMap.set(stageName, cur);
+                });
+              const stages = Array.from(stageMap.values());
+              const maxTotal = Math.max(1, ...stages.map((s) => s.total));
+              if (stages.length === 0) {
+                return <p className="text-xs text-[#697386] py-4">No open pipeline deals right now.</p>;
+              }
+              return (
+                <div className="space-y-3">
+                  {stages.map((st) => (
+                    <div key={st.name} className="space-y-1">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-medium text-[#171B26]">
+                          {st.name} ({st.count})
+                        </span>
+                        <span className="font-semibold text-[#171B26] tabular-nums">
+                          {formatCurrency(st.total)}
+                        </span>
+                      </div>
+                      <div className="h-1.5 rounded-full bg-[#F1F3F7] overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-[#0A0D14]"
+                          style={{ width: `${Math.max(6, Math.round((st.total / maxTotal) * 100))}%` }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              );
+            })()}
+          </div>
+
+          <div className="bg-white rounded-lg border border-[#E7EAF0] p-5 space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-semibold text-[#171B26]">Upcoming &amp; Overdue Tasks</h3>
+                <p className="text-xs text-[#697386]">Open follow-ups requiring attention</p>
+              </div>
+              <Link href="/crm/tasks" className="text-xs text-[#3659C9] hover:underline font-medium flex items-center">
+                <span>All Tasks</span>
+                <ArrowRight className="w-3 h-3 ml-1" />
+              </Link>
+            </div>
+            {openTasks.length === 0 ? (
+              <p className="text-xs text-[#697386] py-4">No pending tasks right now.</p>
+            ) : (
+              <div className="divide-y divide-[#E7EAF0]">
+                {openTasks.slice(0, 5).map((task) => {
+                  const isOverdue = Boolean(task.due_date && new Date(task.due_date) < new Date());
+                  return (
+                    <div key={task.id} className="py-2.5 flex items-center justify-between gap-3 text-xs">
+                      <div className="min-w-0">
+                        <p className="font-medium text-[#171B26] truncate">{task.title}</p>
+                        {task.due_date && (
+                          <p className={`text-[11px] mt-0.5 ${isOverdue ? 'text-[#B91C1C] font-medium' : 'text-[#697386]'}`}>
+                            {isOverdue ? 'Overdue · ' : 'Due '}
+                            {new Date(task.due_date).toLocaleDateString()}
+                          </p>
+                        )}
+                      </div>
+                      <span className="shrink-0 px-2 py-0.5 rounded bg-[#F7F8FA] border border-[#E7EAF0] text-[10px] font-medium uppercase text-[#697386]">
+                        {task.priority}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
