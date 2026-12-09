@@ -49,7 +49,7 @@ export function Sidebar({
   brandHref = '/',
 }: SidebarProps) {
   const pathname = usePathname();
-  const { currentOrg, currentRole } = useWorkspace();
+  const { currentOrg, currentRole, effectiveOrgIds, memberships, isSuperAdmin } = useWorkspace();
 
   // Desktop Pinned vs Collapsed hover state
   const [isPinned, setIsPinned] = useState(true);
@@ -77,7 +77,11 @@ export function Sidebar({
   };
 
   const canViewTeam = currentRole === 'Owner' || currentRole === 'Admin' || currentRole === 'Manager';
-  const isBharatPlayOrg = isBharatPlay(currentOrg);
+  const isBharatPlayOrg = isSuperAdmin
+    ? effectiveOrgIds.some((id) =>
+        isBharatPlay(memberships.find((m) => m.organization.id === id)?.organization)
+      )
+    : isBharatPlay(currentOrg);
 
   const defaultCrmNavigation: SidebarNavItem[] = [
     { name: 'Dashboard', href: '/crm/dashboard', icon: LayoutDashboard },

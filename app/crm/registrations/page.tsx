@@ -91,18 +91,34 @@ export default function RegistrationsPage() {
   const [isDeleting, setIsDeleting] = useState(false);
 
   const router = useRouter();
-  const { currentOrg, currentRole, currentStatus, isLoading: isWorkspaceLoading } = useWorkspace();
+  const {
+    currentOrg,
+    currentRole,
+    currentStatus,
+    effectiveOrgIds,
+    memberships,
+    isSuperAdmin,
+    isLoading: isWorkspaceLoading,
+  } = useWorkspace();
+
+  const bharatPlayOrg = isSuperAdmin
+    ? memberships.find(
+        (m) => effectiveOrgIds.includes(m.organization.id) && isBharatPlay(m.organization)
+      )?.organization ?? null
+    : isBharatPlay(currentOrg)
+    ? currentOrg
+    : null;
 
   const loadRegistrations = useCallback(async () => {
     if (isWorkspaceLoading) return;
-    if (!currentOrg?.id || !isBharatPlay(currentOrg)) {
+    if (!bharatPlayOrg?.id) {
       setIsLoading(false);
       return;
     }
     setIsLoading(true);
     try {
-      // 1. Fetch strictly for active organization with user session check
-      const res = await fetch(`/api/registrations?orgId=${currentOrg.id}`);
+      // 1. Fetch strictly for Bharat Play organization with user session check
+      const res = await fetch(`/api/registrations?orgId=${bharatPlayOrg.id}`);
       const json = await res.json();
 
       if (json.success && Array.isArray(json.registrations)) {
@@ -110,12 +126,12 @@ export default function RegistrationsPage() {
           (json.registrations as RegistrationLead[]).filter((r) => !isGameOrderLead(r))
         );
       } else {
-        // Fallback to client Supabase strictly filtered to active org (enforcing RLS)
+        // Fallback to client Supabase strictly filtered to Bharat Play org (enforcing RLS)
         const supabase = createClient();
         const { data } = await supabase
           .from('registrations')
           .select('*')
-          .eq('organization_id', currentOrg.id)
+          .eq('organization_id', bharatPlayOrg.id)
           .order('created_at', { ascending: false });
 
         const normalized = (data || []).map((row: any) => ({
@@ -183,13 +199,16 @@ export default function RegistrationsPage() {
     } finally {
       setIsLoading(false);
     }
-  }, [currentOrg?.id, isWorkspaceLoading]);
+  }, [bharatPlayOrg?.id, isWorkspaceLoading]);
 
   useEffect(() => {
-    if (!isWorkspaceLoading && currentOrg?.id && isBharatPlay(currentOrg)) {
-      loadRegistrations();
+    if (isWorkspaceLoading) return;
+    if (!bharatPlayOrg) {
+      router.replace('/crm/dashboard');
+      return;
     }
-  }, [isWorkspaceLoading, currentOrg?.id, loadRegistrations]);
+    loadRegistrations();
+  }, [isWorkspaceLoading, bharatPlayOrg, router, loadRegistrations]);
 
   const isTableLoading = isWorkspaceLoading || isLoading;
 
@@ -416,7 +435,7 @@ export default function RegistrationsPage() {
   const totalPayableRupees = paidRegistrations.reduce((sum, r) => sum + parseNumericValue(r.amount ?? r.value ?? 0), 0);
 
   // Non-Bharat Play organizations do not have access to the registrations module
-  if (!isBharatPlay(currentOrg)) {
+  if (!bharatPlayOrg) {
     return (
       <AppShell>
         <div className="max-w-md mx-auto py-20 px-4 text-center">

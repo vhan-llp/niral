@@ -592,7 +592,11 @@ export default function DealsPage() {
           <div>
             <h1 className="text-xl font-semibold tracking-tight text-[#171B26]">Deals & Opportunities</h1>
             <p className="text-[13px] text-[#697386] mt-0.5">
-              Pipeline tracking and deal management for {currentOrg?.name}.
+              {isSuper && isMultiOrgActive
+                ? `Pipeline tracking and deal management across ${
+                    isAllOrgsSelected ? 'all organizations' : `${effectiveOrgIds.length} selected organizations`
+                  }.`
+                : `Pipeline tracking and deal management for ${currentOrg?.name}.`}
             </p>
           </div>
           {canCreate && (

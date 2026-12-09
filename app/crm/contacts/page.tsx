@@ -80,12 +80,16 @@ export default function ContactsPage() {
     return () => clearTimeout(handler);
   }, [search]);
 
-  // Sync org filter if currentOrg changes
+  const globalOrgIdsKey = globalOrgIds.join(',');
+
+  // Sync org filter with global multi-org selection or currentOrg
   useEffect(() => {
-    if (currentOrg?.id) {
+    if (isMultiOrgActive) {
+      setOrgFilter('all');
+    } else if (currentOrg?.id) {
       setOrgFilter(currentOrg.id);
     }
-  }, [currentOrg?.id]);
+  }, [currentOrg?.id, isMultiOrgActive, globalOrgIdsKey]);
 
   const effectiveOrgIds =
     orgFilter !== 'all'
@@ -560,7 +564,11 @@ export default function ContactsPage() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">
-                    {isSuper ? `All Organizations (${memberships.length})` : 'All My Organizations'}
+                    {isMultiOrgActive && !isAllOrgsSelected
+                      ? `Selected Organizations (${globalOrgIds.length})`
+                      : isSuper
+                      ? `All Organizations (${memberships.length})`
+                      : 'All My Organizations'}
                   </SelectItem>
                   {memberships.map((m) => (
                     <SelectItem key={m.organization.id} value={m.organization.id}>

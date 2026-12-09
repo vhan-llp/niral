@@ -96,6 +96,11 @@ export default function DashboardPage() {
   };
 
   const showOrgBadge = isSuper || effectiveOrgIds.length > 1;
+  const hasBharatPlaySelected = isSuper
+    ? effectiveOrgIds.some((id) =>
+        isBharatPlay(memberships.find((m) => m.organization.id === id)?.organization)
+      )
+    : isBharatPlay(currentOrg);
 
   return (
     <AppShell>
@@ -259,7 +264,7 @@ export default function DashboardPage() {
           </div>
 
           {/* Recent Deals for standard CRM workspaces, or Recent Registrations for Bharat Play */}
-          {isBharatPlay(currentOrg) ? (
+          {hasBharatPlaySelected ? (
             <div className="bg-white rounded-lg border border-[#E7EAF0] shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-4 sm:p-5">
               <div className="flex items-center justify-between pb-3 border-b border-[#E7EAF0]">
                 <div className="flex items-center space-x-2">

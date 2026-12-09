@@ -70,13 +70,12 @@ export default function CrmReportsPage() {
     }
     setLoading(true);
     try {
-      const targetOrgId = currentOrg?.id || effectiveOrgIds[0];
       const [dealRows, leadRows, taskRows, activityRows, memberRows] = await Promise.all([
         CRMService.getDeals(effectiveOrgIds),
         CRMService.getLeads(effectiveOrgIds),
         CRMService.getTasks(effectiveOrgIds),
-        targetOrgId ? CRMService.getActivities(targetOrgId) : Promise.resolve([]),
-        targetOrgId ? CRMService.getOrganizationMembers(targetOrgId) : Promise.resolve([]),
+        CRMService.getActivities(effectiveOrgIds),
+        CRMService.getOrganizationMembers(effectiveOrgIds),
       ]);
       setDeals(dealRows);
       setLeads(leadRows);

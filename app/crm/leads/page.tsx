@@ -80,12 +80,16 @@ export default function LeadsPage() {
     return () => clearTimeout(handler);
   }, [search]);
 
-  // Sync org filter if currentOrg changes
+  const globalOrgIdsKey = globalOrgIds.join(',');
+
+  // Sync org filter with global multi-org selection or currentOrg
   useEffect(() => {
-    if (currentOrg?.id) {
+    if (isMultiOrgActive) {
+      setOrgFilter('all');
+    } else if (currentOrg?.id) {
       setOrgFilter(currentOrg.id);
     }
-  }, [currentOrg?.id]);
+  }, [currentOrg?.id, isMultiOrgActive, globalOrgIdsKey]);
 
   // Determine active query org IDs based on orgFilter
   const effectiveOrgIds =
@@ -381,12 +385,16 @@ export default function LeadsPage() {
           <div>
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">Leads Pipeline</h1>
             <p className="text-[13px] text-slate-500 mt-0.5">
-              {isSuper
+              {isSuper && (isMultiOrgActive || orgFilter === 'all')
                 ? `Prospects, inbound inquiries, and qualification across ${orgFilter !== 'all'
                   ? memberships.find((m) => m.organization.id === orgFilter)?.organization.name || 'selected organization'
-                  : 'all organizations'
+                  : isAllOrgsSelected
+                  ? 'all organizations'
+                  : `${effectiveOrgIds.length} selected organizations`
                 }.`
-                : `Prospects, inbound inquiries, and qualification for ${currentOrg?.name}.`}
+                : `Prospects, inbound inquiries, and qualification for ${
+                    memberships.find((m) => m.organization.id === orgFilter)?.organization.name || currentOrg?.name
+                  }.`}
             </p>
           </div>
           {canCreate && (
@@ -464,7 +472,11 @@ export default function LeadsPage() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">
-                    {isSuper ? `All Organizations (${memberships.length})` : 'All My Organizations'}
+                    {isMultiOrgActive && !isAllOrgsSelected
+                      ? `Selected Organizations (${globalOrgIds.length})`
+                      : isSuper
+                      ? `All Organizations (${memberships.length})`
+                      : 'All My Organizations'}
                   </SelectItem>
                   {memberships.map((m) => (
                     <SelectItem key={m.organization.id} value={m.organization.id}>

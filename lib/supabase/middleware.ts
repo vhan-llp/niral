@@ -80,21 +80,53 @@ export async function updateSession(request: NextRequest) {
     // when the access token is missing or close to expiry (< 120s) so navigations
     // don't pay a 150-400ms auth network round-trip on every single click.
     let user = null;
+    let shouldClearAuthCookies = false;
+    const isInvalidRefreshError = (err: any) =>
+      err?.code === 'refresh_token_not_found' ||
+      (err?.status === 400 && typeof err?.message === 'string' && err.message.toLowerCase().includes('refresh token'));
+
     try {
       const {
         data: { session },
+        error: sessionError,
       } = await supabase.auth.getSession();
-      const expiresAtMs = session?.expires_at ? session.expires_at * 1000 : 0;
-      if (session?.user && expiresAtMs - Date.now() > 120_000) {
-        user = session.user;
+
+      if (sessionError && isInvalidRefreshError(sessionError)) {
+        shouldClearAuthCookies = true;
+        user = null;
       } else {
-        const { data } = await supabase.auth.getUser();
-        user = data?.user ?? null;
+        const expiresAtMs = session?.expires_at ? session.expires_at * 1000 : 0;
+        if (session?.user && expiresAtMs - Date.now() > 120_000) {
+          user = session.user;
+        } else {
+          const { data, error: userError } = await supabase.auth.getUser();
+          if (userError && isInvalidRefreshError(userError)) {
+            shouldClearAuthCookies = true;
+            user = null;
+          } else {
+            user = data?.user ?? null;
+          }
+        }
       }
-    } catch {
+    } catch (err: any) {
       // Supabase auth service unreachable or invalid session token
+      if (isInvalidRefreshError(err)) {
+        shouldClearAuthCookies = true;
+      }
       user = null;
     }
+
+    const clearStaleAuthCookies = (res: NextResponse) => {
+      if (!shouldClearAuthCookies) return;
+      request.cookies
+        .getAll()
+        .filter((c) => c.name.startsWith('sb-') && c.name.includes('auth-token'))
+        .forEach((c) => {
+          res.cookies.delete(c.name);
+        });
+    };
+
+    clearStaleAuthCookies(supabaseResponse);
 
     const isAuthEntryPage =
       request.nextUrl.pathname.startsWith('/auth/login') ||
@@ -135,7 +167,9 @@ export async function updateSession(request: NextRequest) {
       const originalTarget = `${request.nextUrl.pathname}${request.nextUrl.search}`;
       url.pathname = '/auth/login';
       url.searchParams.set('redirect', originalTarget);
-      return NextResponse.redirect(url);
+      const redirectResponse = NextResponse.redirect(url);
+      clearStaleAuthCookies(redirectResponse);
+      return redirectResponse;
     }
   } catch (err) {
     console.error('Error in updateSession middleware:', err);

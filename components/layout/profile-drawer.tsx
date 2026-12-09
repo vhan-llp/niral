@@ -45,6 +45,12 @@ export function ProfileDrawer({ open, onOpenChange }: ProfileDrawerProps) {
     switchOrganization,
     signOut,
     isSuperAdmin,
+    effectiveOrgIds,
+    isMultiOrgActive,
+    isAllOrgsSelected,
+    toggleOrgSelection,
+    selectAllOrgs,
+    selectCurrentOrgOnly,
   } = useWorkspace();
 
   const [orgSearch, setOrgSearch] = useState('');
@@ -147,6 +153,64 @@ export function ProfileDrawer({ open, onOpenChange }: ProfileDrawerProps) {
               </Link>
             </div>
 
+            {isSuperAdmin && approvedMemberships.length > 1 && (
+              <div className="space-y-1.5">
+                <div className="grid grid-cols-2 gap-0.5 p-0.5 rounded-md bg-[#F4F5F7] border border-[#E6E8EC]">
+                  <button
+                    type="button"
+                    onClick={selectCurrentOrgOnly}
+                    className={cn(
+                      'px-2.5 py-1 rounded text-[11px] font-medium transition-colors cursor-pointer',
+                      !isMultiOrgActive
+                        ? 'bg-white text-[#0A0D14] shadow-2xs'
+                        : 'text-[#646B7A] hover:text-[#0A0D14]'
+                    )}
+                  >
+                    Single Org
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!isMultiOrgActive) selectAllOrgs();
+                    }}
+                    className={cn(
+                      'px-2.5 py-1 rounded text-[11px] font-medium transition-colors cursor-pointer',
+                      isMultiOrgActive
+                        ? 'bg-white text-[#0A0D14] shadow-2xs'
+                        : 'text-[#646B7A] hover:text-[#0A0D14]'
+                    )}
+                  >
+                    Multi-Org ({isMultiOrgActive ? effectiveOrgIds.length : approvedMemberships.length})
+                  </button>
+                </div>
+
+                {isMultiOrgActive && (
+                  <div className="flex items-center justify-between px-0.5 text-[11px] text-[#697386]">
+                    <span>
+                      Viewing {isAllOrgsSelected ? 'all' : effectiveOrgIds.length} of {approvedMemberships.length} orgs
+                    </span>
+                    {!isAllOrgsSelected ? (
+                      <button
+                        type="button"
+                        onClick={selectAllOrgs}
+                        className="text-[#3659C9] font-medium hover:underline cursor-pointer"
+                      >
+                        Select all
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={selectCurrentOrgOnly}
+                        className="text-[#697386] hover:text-[#171B26] hover:underline cursor-pointer"
+                      >
+                        Current only
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
             {approvedMemberships.length > 4 && (
               <div className="relative">
                 <Search className="w-3.5 h-3.5 text-[#9AA2B1] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -167,16 +231,22 @@ export function ProfileDrawer({ open, onOpenChange }: ProfileDrawerProps) {
               ) : (
                 filteredMemberships.map((m) => {
                   const isCurrent = m.organization.id === currentOrg?.id;
+                  const isIncluded = effectiveOrgIds.includes(m.organization.id);
                   const isBusy = switchingOrgId === m.organization.id;
+                  const isRowHighlighted = isMultiOrgActive ? isIncluded : isCurrent;
                   return (
                     <button
                       key={m.organization.id}
                       type="button"
                       disabled={Boolean(switchingOrgId)}
-                      onClick={() => handleSwitchOrg(m.organization.id)}
+                      onClick={() =>
+                        isMultiOrgActive
+                          ? toggleOrgSelection(m.organization.id)
+                          : handleSwitchOrg(m.organization.id)
+                      }
                       className={cn(
                         'w-full flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-md text-left transition-colors cursor-pointer disabled:opacity-60',
-                        isCurrent
+                        isRowHighlighted
                           ? 'bg-[#F0F4FE] text-[#3659C9]'
                           : 'hover:bg-[#F7F8FA] text-[#171B26]'
                       )}
@@ -194,13 +264,29 @@ export function ProfileDrawer({ open, onOpenChange }: ProfileDrawerProps) {
                           )}
                         </div>
                         <div className="min-w-0">
-                          <div className="text-xs font-medium truncate">
-                            {m.organization.name}
+                          <div className="text-xs font-medium truncate flex items-center gap-1.5">
+                            <span className="truncate">{m.organization.name}</span>
+                            {isMultiOrgActive && isCurrent && (
+                              <span className="text-[9px] font-medium px-1 py-0.2 rounded bg-white/80 text-[#3659C9] border border-[#C7D6F5] shrink-0">
+                                Active
+                              </span>
+                            )}
                           </div>
                           <div className="text-[11px] text-[#697386]">{m.role}</div>
                         </div>
                       </div>
-                      {isBusy ? (
+                      {isMultiOrgActive ? (
+                        <span
+                          className={cn(
+                            'w-4 h-4 rounded border flex items-center justify-center shrink-0 transition-colors',
+                            isIncluded
+                              ? 'bg-[#3659C9] border-[#3659C9] text-white'
+                              : 'bg-white border-[#D0D5DD]'
+                          )}
+                        >
+                          {isIncluded && <Check className="w-3 h-3" />}
+                        </span>
+                      ) : isBusy ? (
                         <Loader2 className="w-3.5 h-3.5 animate-spin text-[#3659C9] shrink-0" />
                       ) : isCurrent ? (
                         <Check className="w-3.5 h-3.5 text-[#3659C9] shrink-0" />

@@ -39,7 +39,10 @@ export function MultiOrgBanner({ moduleName = 'CRM records', className = '' }: M
   if (!isSuperAdmin) return null;
 
   const approvedMemberships = memberships.filter((m) => m.status === 'approved');
-  const isOnlyCurrent = selectedOrgIds.length === 1 && selectedOrgIds[0] === currentOrg?.id;
+  const isOnlyCurrent =
+    !isMultiOrgActive &&
+    effectiveOrgIds.length <= 1 &&
+    (!currentOrg || effectiveOrgIds[0] === currentOrg.id);
 
   return (
     <div className={`bg-white text-[#171B26] rounded-lg p-3 sm:px-4 sm:py-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] border border-[#E7EAF0] ${className}`}>

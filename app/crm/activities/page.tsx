@@ -45,7 +45,15 @@ const TYPE_META: Record<
 };
 
 export default function ActivitiesPage() {
-  const { currentOrg, currentUser } = useWorkspace();
+  const {
+    currentOrg,
+    currentUser,
+    effectiveOrgIds,
+    isSuperAdmin,
+    isMultiOrgActive,
+    memberships,
+    isLoading: isWorkspaceLoading,
+  } = useWorkspace();
   const [activities, setActivities] = useState<Activity[]>([]);
   const [loading, setLoading] = useState(true);
   const [typeFilter, setTypeFilter] = useState<ActivityTypeFilter>('all');
@@ -58,11 +66,13 @@ export default function ActivitiesPage() {
   const [formTitle, setFormTitle] = useState('');
   const [formDescription, setFormDescription] = useState('');
 
+  const orgIdsKey = effectiveOrgIds.join(',');
+
   const loadActivities = useCallback(async () => {
-    if (!currentOrg?.id) return;
+    if (isWorkspaceLoading || effectiveOrgIds.length === 0) return;
     setLoading(true);
     try {
-      const list = await CRMService.getActivities(currentOrg.id);
+      const list = await CRMService.getActivities(effectiveOrgIds);
       setActivities(list);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to load activities';
@@ -70,7 +80,7 @@ export default function ActivitiesPage() {
     } finally {
       setLoading(false);
     }
-  }, [currentOrg?.id]);
+  }, [isWorkspaceLoading, orgIdsKey]);
 
   useEffect(() => {
     loadActivities();
@@ -216,6 +226,13 @@ export default function ActivitiesPage() {
                           <span className={`px-2 py-0.5 rounded-full text-[11px] font-medium ${meta.badge}`}>
                             {meta.label}
                           </span>
+                          {(isSuperAdmin || isMultiOrgActive || effectiveOrgIds.length > 1) && (
+                            <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-[#F0F4FE] text-[#3659C9] border border-[#C7D6F5]">
+                              {(act as any).organization?.name ||
+                                memberships.find((m) => m.organization.id === act.organization_id)?.organization.name ||
+                                'Organization'}
+                            </span>
+                          )}
                         </div>
                         {act.description && (
                           <p className="text-xs text-[#646B7A] mt-1 leading-relaxed">

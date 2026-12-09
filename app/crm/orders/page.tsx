@@ -94,14 +94,29 @@ export default function OrdersPage() {
   const [isDeleting, setIsDeleting] = useState(false);
 
   const router = useRouter();
-  const { currentOrg, currentRole, isLoading: isWorkspaceLoading } = useWorkspace();
+  const {
+    currentOrg,
+    currentRole,
+    effectiveOrgIds,
+    memberships,
+    isSuperAdmin,
+    isLoading: isWorkspaceLoading,
+  } = useWorkspace();
+
+  const bharatPlayOrg = isSuperAdmin
+    ? memberships.find(
+        (m) => effectiveOrgIds.includes(m.organization.id) && isBharatPlay(m.organization)
+      )?.organization ?? null
+    : isBharatPlay(currentOrg)
+    ? currentOrg
+    : null;
 
   const loadOrders = useCallback(async () => {
-    if (!currentOrg?.id) return;
+    if (!bharatPlayOrg?.id) return;
     setIsLoading(true);
 
     try {
-      const res = await fetch(`/api/orders?orgId=${currentOrg.id}`);
+      const res = await fetch(`/api/orders?orgId=${bharatPlayOrg.id}`);
       const json = await res.json();
 
       if (!res.ok || !json.success) {
@@ -115,20 +130,18 @@ export default function OrdersPage() {
     } finally {
       setIsLoading(false);
     }
-  }, [currentOrg?.id]);
+  }, [bharatPlayOrg?.id]);
 
   useEffect(() => {
     if (isWorkspaceLoading) return;
 
-    if (currentOrg && !isBharatPlay(currentOrg)) {
+    if (!bharatPlayOrg) {
       router.replace('/crm/dashboard');
       return;
     }
 
-    if (currentOrg?.id) {
-      loadOrders();
-    }
-  }, [isWorkspaceLoading, currentOrg, router, loadOrders]);
+    loadOrders();
+  }, [isWorkspaceLoading, bharatPlayOrg, router, loadOrders]);
 
   const isTableLoading = isWorkspaceLoading || isLoading;
 
@@ -373,7 +386,7 @@ export default function OrdersPage() {
   ).length;
 
   // Non-Bharat Play organization check
-  if (!isBharatPlay(currentOrg)) {
+  if (!bharatPlayOrg) {
     return (
       <AppShell>
         <div className="max-w-md mx-auto py-20 px-4 text-center">

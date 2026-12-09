@@ -128,12 +128,20 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
 
   const toggleOrgSelection = useCallback((orgId: string) => {
     setSelectedOrgIdsState((prev) => {
+      const base =
+        prev.length > 1
+          ? prev
+          : prev.length === 1 && (!currentOrg?.id || prev[0] === currentOrg.id)
+          ? prev
+          : currentOrg?.id
+          ? [currentOrg.id]
+          : [];
       let next: string[];
-      if (prev.includes(orgId)) {
-        if (prev.length === 1) return prev;
-        next = prev.filter((id) => id !== orgId);
+      if (base.includes(orgId)) {
+        if (base.length <= 1) return base;
+        next = base.filter((id) => id !== orgId);
       } else {
-        next = [...prev, orgId];
+        next = [...base, orgId];
       }
       if (typeof window !== 'undefined') {
         try {
@@ -142,7 +150,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       }
       return next;
     });
-  }, []);
+  }, [currentOrg?.id]);
 
   const selectAllOrgs = useCallback(() => {
     const allIds = approvedMemberships.map((m) => m.organization.id);
@@ -290,7 +298,10 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
 
     // Hydrate currentUser immediately from browser session cookie if present,
     // so landing/entry pages never flash "Sign in" when the auth cookie already exists.
-    supabase.auth.getSession().then(({ data: { session } }: { data: { session: any } }) => {
+    supabase.auth.getSession().then(({ data: { session }, error }: { data: { session: any }; error: any }) => {
+      if (error?.code === 'refresh_token_not_found') {
+        supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+      }
       const storeOrg = useOrganizationStore.getState().currentOrg;
       if (session?.user) {
         const u = session.user;

@@ -17,7 +17,14 @@ interface HeaderProps {
 
 export function Header({ onOpenMobileSidebar }: HeaderProps) {
   const pathname = usePathname();
-  const { currentUser, currentOrg } = useWorkspace();
+  const {
+    currentUser,
+    currentOrg,
+    isSuperAdmin,
+    isMultiOrgActive,
+    isAllOrgsSelected,
+    effectiveOrgIds,
+  } = useWorkspace();
   const [profileOpen, setProfileOpen] = useState(false);
   const [appsOpen, setAppsOpen] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
@@ -120,9 +127,15 @@ export function Header({ onOpenMobileSidebar }: HeaderProps) {
             <span className="text-xs font-medium text-[#171B26] leading-tight">
               {currentUser?.full_name || 'Account'}
             </span>
-            <span className="text-[10px] text-[#697386] leading-tight">
-              {currentOrg?.name || currentUser?.email}
-            </span>
+            {isSuperAdmin && isMultiOrgActive ? (
+              <span className="text-[10px] text-[#3659C9] font-medium leading-tight">
+                {isAllOrgsSelected ? `All ${effectiveOrgIds.length} Orgs` : `${effectiveOrgIds.length} Orgs`}
+              </span>
+            ) : (
+              <span className="text-[10px] text-[#697386] leading-tight">
+                {currentOrg?.name || currentUser?.email}
+              </span>
+            )}
           </div>
           <ChevronDown className="w-3.5 h-3.5 text-[#9AA2B1] hidden sm:block" />
         </button>

@@ -2101,27 +2101,34 @@ export const CRMService = {
   },
 
   // Activities
-  getActivities: async (orgId: string): Promise<Activity[]> => {
+  getActivities: async (orgIds: string | string[]): Promise<Activity[]> => {
+    const ids = Array.isArray(orgIds) ? orgIds : [orgIds];
+    if (ids.length === 0) return [];
     const supabase = createBrowserClient();
-    const { data, error } = await supabase
+    const baseQuery = supabase
       .from('activities')
       .select(`
         *,
-        performer:profiles!activities_performed_by_fkey (*)
-      `)
-      .eq('organization_id', orgId)
-      .order('created_at', { ascending: false });
+        performer:profiles!activities_performed_by_fkey (*),
+        organization:organizations (id, name, slug, logo_url)
+      `);
+    const filteredQuery =
+      ids.length === 1
+        ? baseQuery.eq('organization_id', ids[0])
+        : baseQuery.in('organization_id', ids);
+    const { data, error } = await filteredQuery.order('created_at', { ascending: false });
 
     if (!error && data) {
       return data as Activity[];
     }
 
     // Fallback: fetch activities and profiles separately
-    const { data: activities, error: actErr } = await supabase
-      .from('activities')
-      .select('*')
-      .eq('organization_id', orgId)
-      .order('created_at', { ascending: false });
+    const fallbackBase = supabase.from('activities').select('*');
+    const fallbackFiltered =
+      ids.length === 1
+        ? fallbackBase.eq('organization_id', ids[0])
+        : fallbackBase.in('organization_id', ids);
+    const { data: activities, error: actErr } = await fallbackFiltered.order('created_at', { ascending: false });
 
     if (actErr || !activities) return [];
 
