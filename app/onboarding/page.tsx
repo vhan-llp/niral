@@ -769,7 +769,7 @@ function OnboardingContent() {
                     </h1>
                     <p className="text-sm text-[#5E6470] mt-1">
                       {selectedApps.hrm && !selectedApps.crm
-                        ? 'Choose an organization to launch Niral People, or create a new company workspace.'
+                        ? 'Choose an organization to launch LMS, or create a new company workspace.'
                         : 'Choose an organization to enter Niral, or set up a new company workspace.'}
                     </p>
                   </div>
@@ -980,7 +980,7 @@ function OnboardingContent() {
                                     setReqApps((a) => ({ ...a, crm: e.target.checked }))
                                   }
                                 />
-                                <span>Niral CRM</span>
+                                <span>CRM</span>
                               </label>
                               <label className="inline-flex items-center gap-1.5 cursor-pointer">
                                 <input
@@ -1049,7 +1049,7 @@ function OnboardingContent() {
                     <div>
                       <h2 className="text-xl font-bold text-[#0A0D14]">Create Organization</h2>
                       <p className="text-xs text-[#5E6470] mt-0.5">
-                        Set up an isolated company workspace for Niral CRM.
+                        Set up an isolated company workspace for CRM.
                       </p>
                     </div>
                     {approvedMemberships.length > 0 && (
@@ -1172,7 +1172,7 @@ function OnboardingContent() {
                               setSelectedApps((s) => ({ ...s, crm: e.target.checked }))
                             }
                           />
-                          <span>Niral CRM</span>
+                          <span>CRM</span>
                         </label>
                         <label
                           className={`flex items-center space-x-2.5 p-3 rounded-lg border text-xs font-medium transition-colors ${
@@ -1264,8 +1264,8 @@ function OnboardingContent() {
                 <label className="block text-xs font-semibold text-[#171B26] mb-1">Target Application</label>
                 <div className="grid grid-cols-3 gap-2">
                   {[
-                    { id: 'crm', label: 'Niral CRM' },
-                    { id: 'hrm', label: 'Niral People (HRM)' },
+                    { id: 'crm', label: 'CRM' },
+                    { id: 'hrm', label: 'LMS' },
                     { id: 'suite', label: 'Both Apps' },
                   ].map((opt) => (
                     <button

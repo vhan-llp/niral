@@ -19,11 +19,11 @@ import { cn } from '../../lib/utils';
 
 const APP_BRANDING: Record<string, { title: string; subtitle: string }> = {
   crm: {
-    title: 'Niral CRM',
+    title: 'CRM',
     subtitle: 'Sales, contacts, leads & deal pipelines',
   },
   hrm: {
-    title: 'Niral People',
+    title: 'LMS',
     subtitle: 'Leave, WFH, employees & biometric attendance',
   },
 };

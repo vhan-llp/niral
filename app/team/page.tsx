@@ -76,7 +76,7 @@ export default function TeamPage() {
   }, []);
 
   const appQuerySuffix = isHrmApp ? '&app=hrm' : '';
-  const appDisplayName = isHrmApp ? 'Niral People (HRM)' : 'CRM';
+  const appDisplayName = isHrmApp ? 'LMS' : 'CRM';
 
   // Invite Modal
   const [isInviteOpen, setIsInviteOpen] = useState(false);

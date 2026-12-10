@@ -98,24 +98,24 @@ export function CommandMenu({
       : []),
     ...(hasCrm
       ? [
-          { id: 'crm-dash', label: 'CRM Dashboard', group: 'Niral CRM', icon: LayoutDashboard, onSelect: () => go('/crm/dashboard', 'crm') },
-          { id: 'crm-contacts', label: 'Contacts & Companies', group: 'Niral CRM', icon: Users2, onSelect: () => go('/crm/contacts', 'crm') },
-          { id: 'crm-leads', label: 'Leads', group: 'Niral CRM', icon: Target, onSelect: () => go('/crm/leads', 'crm') },
-          { id: 'crm-deals', label: 'Deals Pipeline', group: 'Niral CRM', icon: BarChart3, onSelect: () => go('/crm/deals', 'crm') },
-          { id: 'crm-tasks', label: 'Tasks', group: 'Niral CRM', icon: CheckSquare, onSelect: () => go('/crm/tasks', 'crm') },
-          { id: 'crm-activities', label: 'Activity Timeline', group: 'Niral CRM', icon: Activity, onSelect: () => go('/crm/activities', 'crm') },
-          { id: 'crm-reports', label: 'CRM Reports', group: 'Niral CRM', icon: PieChart, onSelect: () => go('/crm/reports', 'crm') },
+          { id: 'crm-dash', label: 'CRM Dashboard', group: 'CRM', icon: LayoutDashboard, onSelect: () => go('/crm/dashboard', 'crm') },
+          { id: 'crm-contacts', label: 'Contacts & Companies', group: 'CRM', icon: Users2, onSelect: () => go('/crm/contacts', 'crm') },
+          { id: 'crm-leads', label: 'Leads', group: 'CRM', icon: Target, onSelect: () => go('/crm/leads', 'crm') },
+          { id: 'crm-deals', label: 'Deals Pipeline', group: 'CRM', icon: BarChart3, onSelect: () => go('/crm/deals', 'crm') },
+          { id: 'crm-tasks', label: 'Tasks', group: 'CRM', icon: CheckSquare, onSelect: () => go('/crm/tasks', 'crm') },
+          { id: 'crm-activities', label: 'Activity Timeline', group: 'CRM', icon: Activity, onSelect: () => go('/crm/activities', 'crm') },
+          { id: 'crm-reports', label: 'CRM Reports', group: 'CRM', icon: PieChart, onSelect: () => go('/crm/reports', 'crm') },
         ]
       : []),
     ...(hasHrm
       ? [
-          { id: 'hrm-leave', label: 'Leave & WFH', group: 'Niral People', icon: Calendar, onSelect: () => go('/hrm', 'hrm') },
-          { id: 'hrm-calendar', label: 'Team Calendar', group: 'Niral People', icon: CalendarDays, onSelect: () => go('/hrm/calendar', 'hrm') },
-          { id: 'hrm-requests', label: 'Team Requests', group: 'Niral People', icon: UserCheck, onSelect: () => go('/hrm/team-requests', 'hrm') },
-          { id: 'hrm-attendance', label: 'Attendance', group: 'Niral People', icon: Clock, onSelect: () => go('/hrm/attendance', 'hrm') },
-          { id: 'hrm-employees', label: 'People Directory', group: 'Niral People', icon: Users, onSelect: () => go('/hrm/employees', 'hrm') },
-          { id: 'hrm-holidays', label: 'Public Holidays', group: 'Niral People', icon: CalendarDays, onSelect: () => go('/hrm/holidays', 'hrm') },
-          { id: 'hrm-reports', label: 'People Reports', group: 'Niral People', icon: PieChart, onSelect: () => go('/hrm/reports', 'hrm') },
+          { id: 'hrm-leave', label: 'Leave & WFH', group: 'LMS', icon: Calendar, onSelect: () => go('/hrm', 'hrm') },
+          { id: 'hrm-calendar', label: 'Team Calendar', group: 'LMS', icon: CalendarDays, onSelect: () => go('/hrm/calendar', 'hrm') },
+          { id: 'hrm-requests', label: 'Team Requests', group: 'LMS', icon: UserCheck, onSelect: () => go('/hrm/team-requests', 'hrm') },
+          { id: 'hrm-attendance', label: 'Attendance', group: 'LMS', icon: Clock, onSelect: () => go('/hrm/attendance', 'hrm') },
+          { id: 'hrm-employees', label: 'People Directory', group: 'LMS', icon: Users, onSelect: () => go('/hrm/employees', 'hrm') },
+          { id: 'hrm-holidays', label: 'Public Holidays', group: 'LMS', icon: CalendarDays, onSelect: () => go('/hrm/holidays', 'hrm') },
+          { id: 'hrm-reports', label: 'People Reports', group: 'LMS', icon: PieChart, onSelect: () => go('/hrm/reports', 'hrm') },
         ]
       : []),
     { id: 'nav-team', label: 'Team & Invites', group: 'General', icon: UserCheck, onSelect: () => go('/team') },

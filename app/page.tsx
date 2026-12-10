@@ -164,15 +164,15 @@ const TEAM_WORKFLOWS: Record<
 
 const FAQS = [
   {
-    q: 'Can we use Niral CRM and Niral People independently?',
-    a: 'Yes. You can start with Niral CRM, Niral People, or both depending on what your team needs today, and enable additional modules anytime.',
+    q: 'Can we use CRM and LMS independently?',
+    a: 'Yes. You can start with CRM, LMS, or both depending on what your team needs today, and enable additional modules anytime.',
   },
   {
-    q: 'What does Niral CRM include out of the box?',
-    a: 'Niral CRM covers Contacts, Lead qualification and conversion, a visual Deal Kanban pipeline, Deal-linked Tasks, chronological Activities, and Orders.',
+    q: 'What does CRM include out of the box?',
+    a: 'CRM covers Contacts, Lead qualification and conversion, a visual Deal Kanban pipeline, Deal-linked Tasks, chronological Activities, and Orders.',
   },
   {
-    q: 'How do leave quotas, WFH, and approvals work in Niral People?',
+    q: 'How do leave quotas, WFH, and approvals work in LMS?',
     a: 'Companies configure their own workweeks, holiday calendars, and Casual, Sick, Earned Leave, and WFH policies. Employees submit requests directly and team leads review them in one queue.',
   },
   {
@@ -273,8 +273,8 @@ export default function LandingPage() {
               <div className="px-4 py-4 flex flex-col space-y-3 text-sm font-medium text-[#0A0D14]">
                 {[
                   { label: 'Suite', href: '#platform' },
-                  { label: 'Niral CRM', href: '#crm' },
-                  { label: 'Niral People', href: '#people' },
+                  { label: 'CRM', href: '#crm' },
+                  { label: 'LMS', href: '#people' },
                   { label: 'For Teams', href: '#workflows' },
                   { label: 'Privacy & FAQ', href: '#security' },
                 ].map((link) => (
@@ -315,7 +315,7 @@ export default function LandingPage() {
             >
               <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-[#F4F1EA] border border-[#E5E2DC] text-xs font-medium text-[#5E6470]">
                 <span className="w-2 h-2 rounded-full bg-[#D97706]" />
-                <span>Niral CRM &amp; Niral People</span>
+                <span>CRM &amp; LMS</span>
               </div>
 
               <h1 className="text-4xl sm:text-5xl lg:text-[64px] font-bold tracking-[-0.04em] text-[#0A0D14] leading-[1.03]">
@@ -385,13 +385,13 @@ export default function LandingPage() {
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <p className="text-xs text-[#5E6470]">Niral CRM</p>
+                    <p className="text-xs text-[#5E6470]">CRM</p>
                     <p className="mt-0.5 text-sm sm:text-base font-semibold text-[#0A0D14] tabular-nums">
                       ₹18.8L Proposal
                     </p>
                   </div>
                   <div>
-                    <p className="text-xs text-[#5E6470]">Niral People</p>
+                    <p className="text-xs text-[#5E6470]">LMS</p>
                     <p className="mt-0.5 text-sm sm:text-base font-semibold text-[#0A0D14] tabular-nums">
                       49 Active Today
                     </p>
@@ -436,14 +436,14 @@ export default function LandingPage() {
             <div className="grid grid-cols-1 md:grid-cols-3 border border-[#E5E2DC] divide-y md:divide-y-0 md:divide-x divide-[#E5E2DC] bg-[#FAF9F6]">
               {[
                 {
-                  title: 'Niral CRM',
+                  title: 'CRM',
                   icon: Handshake,
                   accent: 'text-[#D97706]',
                   desc: 'Track contacts, qualify leads into deals, manage stage Kanban pipelines, log activities, and coordinate orders.',
                   bullets: ['Lead-to-Deal conversion', 'Tasks & chronological activities'],
                 },
                 {
-                  title: 'Niral People',
+                  title: 'LMS',
                   icon: Users2,
                   accent: 'text-[#0D9488]',
                   desc: 'Run your employee directory, daily attendance tracking, leave and WFH quotas, team approvals, and holiday calendars.',
@@ -511,7 +511,7 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* 3. Niral CRM — Exact Desktop Viewport */}
+        {/* 3. CRM — Exact Desktop Viewport */}
         <section
           id="crm"
           className="lg:h-[calc(100vh-4rem)] lg:min-h-[640px] flex items-center bg-[#FAF9F6] border-b border-[#E5E2DC] scroll-mt-16"
@@ -525,7 +525,7 @@ export default function LandingPage() {
               className="lg:col-span-5 space-y-5"
             >
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#D97706]">
-                Niral CRM
+                CRM
               </p>
               <h2 className="text-3xl sm:text-4xl lg:text-[46px] font-bold tracking-[-0.03em] text-[#0A0D14] leading-[1.06]">
                 Pipeline execution with quiet clarity.
@@ -638,7 +638,7 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* 4. Niral People — Exact Desktop Viewport */}
+        {/* 4. LMS — Exact Desktop Viewport */}
         <section
           id="people"
           className="lg:h-[calc(100vh-4rem)] lg:min-h-[640px] flex items-center bg-[#F4F1EA] border-b border-[#E5E2DC] scroll-mt-16"
@@ -769,7 +769,7 @@ export default function LandingPage() {
               className="lg:col-span-5 order-1 lg:order-2 space-y-5"
             >
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#0D9488]">
-                Niral People
+                LMS
               </p>
               <h2 className="text-3xl sm:text-4xl lg:text-[46px] font-bold tracking-[-0.03em] text-[#0A0D14] leading-[1.06]">
                 Predictable people operations for modern teams.
@@ -1094,12 +1094,12 @@ export default function LandingPage() {
             <ul className="space-y-2 text-sm text-[#5E6470]">
               <li>
                 <Link href="/crm/dashboard" className="hover:text-[#0A0D14] transition-colors">
-                  Niral CRM
+                  CRM
                 </Link>
               </li>
               <li>
                 <Link href="/hrm" className="hover:text-[#0A0D14] transition-colors">
-                  Niral People
+                  LMS
                 </Link>
               </li>
               <li>

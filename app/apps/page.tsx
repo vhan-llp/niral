@@ -184,7 +184,7 @@ export default function AppLauncherPage() {
                       <Icon className="w-4 h-4" />
                     </div>
                     <h2 className="text-base font-semibold text-[#0A0D14]">
-                      {app.slug === 'hrm' ? 'Niral People' : app.slug === 'crm' ? 'Niral CRM' : app.name}
+                      {app.slug === 'hrm' ? 'LMS' : app.slug === 'crm' ? 'CRM' : app.name}
                     </h2>
                     {app.description && (
                       <p className="text-[13px] text-[#5E6470] mt-1">

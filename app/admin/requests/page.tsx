@@ -212,9 +212,9 @@ export default function SuperAdminOverviewPage() {
     const appLabel =
       list.length === 1
         ? list[0] === 'hrm'
-          ? 'Niral HRM'
-          : 'Niral CRM'
-        : 'Niral (CRM & HRM)';
+          ? 'LMS'
+          : 'CRM'
+        : 'CRM & LMS';
     return `Hey! You're invited to create your ${appLabel} workspace on Niral. Use this link to sign up and get started:\n${url}`;
   }
 
@@ -710,7 +710,7 @@ export default function SuperAdminOverviewPage() {
                         checked={inviteApps.crm}
                         onChange={(e) => setInviteApps((a) => ({ ...a, crm: e.target.checked }))}
                       />
-                      Niral CRM
+                      CRM
                     </label>
                     <label className="inline-flex items-center gap-1.5 font-medium cursor-pointer">
                       <input
@@ -718,7 +718,7 @@ export default function SuperAdminOverviewPage() {
                         checked={inviteApps.hrm}
                         onChange={(e) => setInviteApps((a) => ({ ...a, hrm: e.target.checked }))}
                       />
-                      Niral HRM
+                      LMS
                     </label>
                   </div>
 

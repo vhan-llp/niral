@@ -35,7 +35,7 @@ export function Header({ onOpenMobileSidebar }: HeaderProps) {
       typeof window !== 'undefined' &&
       sessionStorage.getItem('niral_active_app') === 'hrm');
 
-  const activeAppTitle = isHrmContext ? 'Niral People' : 'Niral CRM';
+  const activeAppTitle = isHrmContext ? 'LMS' : 'CRM';
   const settingsHref = isHrmContext ? '/settings?app=hrm' : '/settings';
   const isSettingsActive = pathname === '/settings';
 

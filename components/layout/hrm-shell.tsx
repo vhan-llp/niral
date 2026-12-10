@@ -174,7 +174,7 @@ export function HrmShell({ children }: { children: React.ReactNode }) {
         navItems={primaryItems}
         secondaryLabel="Organization"
         secondaryItems={secondaryItems}
-        brandLabel="People"
+        brandLabel="LMS"
         brandHref="/apps"
       />
 
