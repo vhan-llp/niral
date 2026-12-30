@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import {
   Calendar,
-  Clock,
+  // Clock, // Attendance disabled for now
   Users,
   CalendarDays,
   Settings,
@@ -30,7 +30,7 @@ const hrmNav = [
   { name: 'Leave & WFH', href: '/hrm', icon: Calendar, roles: null },
   { name: 'Team Calendar', href: '/hrm/calendar', icon: CalendarDays, roles: null },
   { name: 'Team Requests', href: '/hrm/team-requests', icon: Inbox, roles: ['owner', 'admin', 'hr', 'manager'] },
-  { name: 'Attendance', href: '/hrm/attendance', icon: Clock, roles: null },
+  // { name: 'Attendance', href: '/hrm/attendance', icon: Clock, roles: null },
   { name: 'Directory', href: '/hrm/employees', icon: Users, roles: ['owner', 'admin', 'hr', 'manager'] },
   { name: 'Holidays', href: '/hrm/holidays', icon: CalendarDays, roles: null },
   { name: 'Reports', href: '/hrm/reports', icon: PieChart, roles: ['owner', 'admin', 'hr', 'manager'] },

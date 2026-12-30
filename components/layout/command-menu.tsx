@@ -10,7 +10,7 @@ import {
   Calendar,
   CalendarDays,
   CheckSquare,
-  Clock,
+  // Clock, // Attendance disabled for now
   LayoutDashboard,
   Plus,
   Search,
@@ -112,7 +112,7 @@ export function CommandMenu({
           { id: 'hrm-leave', label: 'Leave & WFH', group: 'LMS', icon: Calendar, onSelect: () => go('/hrm', 'hrm') },
           { id: 'hrm-calendar', label: 'Team Calendar', group: 'LMS', icon: CalendarDays, onSelect: () => go('/hrm/calendar', 'hrm') },
           { id: 'hrm-requests', label: 'Team Requests', group: 'LMS', icon: UserCheck, onSelect: () => go('/hrm/team-requests', 'hrm') },
-          { id: 'hrm-attendance', label: 'Attendance', group: 'LMS', icon: Clock, onSelect: () => go('/hrm/attendance', 'hrm') },
+          // { id: 'hrm-attendance', label: 'Attendance', group: 'LMS', icon: Clock, onSelect: () => go('/hrm/attendance', 'hrm') },
           { id: 'hrm-employees', label: 'People Directory', group: 'LMS', icon: Users, onSelect: () => go('/hrm/employees', 'hrm') },
           { id: 'hrm-holidays', label: 'Public Holidays', group: 'LMS', icon: CalendarDays, onSelect: () => go('/hrm/holidays', 'hrm') },
           { id: 'hrm-reports', label: 'People Reports', group: 'LMS', icon: PieChart, onSelect: () => go('/hrm/reports', 'hrm') },
