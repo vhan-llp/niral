@@ -13,7 +13,6 @@ import {
   Users2,
   Target,
   BarChart3,
-  DollarSign,
   TrendingUp,
   Clock,
   CheckCircle2,

@@ -100,7 +100,7 @@ export default function LeadDetailPage() {
         lead.organization_id,
         currentUser.id
       );
-      toast.success('Lead converted to Contact & Deal');
+      toast.success('Lead converted to Deal');
       if (res?.deal?.id) {
         router.push(`/crm/deals/${res.deal.id}`);
       } else {

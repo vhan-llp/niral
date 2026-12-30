@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { AppShell } from '../../../components/layout/app-shell';
 import { useWorkspace } from '../../../components/providers/workspace-provider';
 import { CRMService, parseNumericValue } from '../../../lib/services/crm-service';
-import { Lead } from '../../../lib/types/crm';
+import { Lead, OrganizationMember } from '../../../lib/types/crm';
 import { hasPermission, isBharatPlay, isSuperAdmin } from '../../../lib/permissions';
 import { toast } from '../../../lib/stores/toast-store';
 import { ConfirmDialog } from '../../../components/ui/confirm-dialog';
@@ -27,7 +27,6 @@ import {
   Plus,
   Search,
   Filter,
-  DollarSign,
   ArrowRightLeft,
   CheckCircle,
   X,
@@ -66,6 +65,7 @@ export default function LeadsPage() {
   } = useWorkspace();
 
   const [leads, setLeads] = useState<Lead[]>([]);
+  const [orgMembers, setOrgMembers] = useState<OrganizationMember[]>([]);
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -116,6 +116,7 @@ export default function LeadsPage() {
     status: 'New' as Lead['status'],
     priority: 'Medium' as Lead['priority'],
     value: 10000,
+    assigned_to: currentUser?.id || '',
   });
 
   // Sync formData organization_id when currentOrg changes
@@ -148,19 +149,41 @@ export default function LeadsPage() {
     if (isWorkspaceLoading) return;
     if (effectiveOrgIds.length === 0) {
       setLeads([]);
+      setOrgMembers([]);
       setIsLoading(false);
       return;
     }
     setIsLoading(true);
     try {
-      const data = await CRMService.getLeads(effectiveOrgIds, debouncedSearch, statusFilter);
+      const [data, membersData] = await Promise.all([
+        CRMService.getLeads(effectiveOrgIds, debouncedSearch, statusFilter),
+        CRMService.getOrganizationMembers(effectiveOrgIds),
+      ]);
       setLeads(data);
+      const uniqueMembers: OrganizationMember[] = [];
+      const seenUserIds = new Set<string>();
+      for (const m of membersData) {
+        if (m.status === 'approved' && !seenUserIds.has(m.user_id)) {
+          seenUserIds.add(m.user_id);
+          uniqueMembers.push(m);
+        }
+      }
+      setOrgMembers(uniqueMembers);
     } catch (err) {
       console.error(err);
     } finally {
       setIsLoading(false);
     }
   }, [isWorkspaceLoading, orgIdsKey, debouncedSearch, statusFilter]);
+
+  const getOwnerLabel = useCallback(
+    (userId?: string | null) => {
+      if (!userId) return 'Unassigned';
+      const member = orgMembers.find((m) => m.user_id === userId);
+      return member?.user?.full_name || member?.user?.email || 'Assigned Member';
+    },
+    [orgMembers]
+  );
 
   useEffect(() => {
     if (!isWorkspaceLoading && effectiveOrgIds.length > 0) {
@@ -182,6 +205,7 @@ export default function LeadsPage() {
       status: 'New',
       priority: 'Medium',
       value: 15000,
+      assigned_to: currentUser?.id || '',
     });
     setIsModalOpen(true);
   };
@@ -200,6 +224,7 @@ export default function LeadsPage() {
       status: lead.status,
       priority: lead.priority,
       value: lead.value,
+      assigned_to: lead.assigned_to || currentUser?.id || '',
     });
     setIsModalOpen(true);
   };
@@ -280,13 +305,13 @@ export default function LeadsPage() {
     setConfirmState({
       isOpen: true,
       title: 'Convert Lead',
-      message: 'Are you sure you want to convert this lead into an active customer contact and pipeline deal?',
+      message: 'Are you sure you want to convert this lead into a pipeline deal?',
       confirmText: 'Convert Lead',
       variant: 'primary',
       action: async () => {
         try {
           await CRMService.convertLead(lead.id, orgId, currentUser.id);
-          toast.success('Lead converted to contact and deal!');
+          toast.success('Lead converted to deal!');
           await loadLeads();
         } catch (err: any) {
           toast.error(err.message || 'Conversion failed');
@@ -497,7 +522,7 @@ export default function LeadsPage() {
                 <tr>
                   {showOrgColumn && <th className="py-3 px-4">Organization</th>}
                   <th className="py-3 px-4">Lead & Company</th>
-                  <th className="py-3 px-4">Contact Person</th>
+                  <th className="py-3 px-4">Lead Owner</th>
                   <th className="py-3 px-4">Estimated Value</th>
                   <th className="py-3 px-4">Status & Priority</th>
                   <th className="py-3 px-4 text-right">Actions</th>
@@ -566,10 +591,10 @@ export default function LeadsPage() {
 
                         <td className="py-3.5 px-4">
                           <div className="text-[#171B26] font-medium text-sm">
-                            {contactFullName}
+                            {lead.assigned_to ? getOwnerLabel(lead.assigned_to) : contactFullName}
                           </div>
                           <div className="text-xs text-[#697386] truncate max-w-[200px]">
-                            {lead.email || lead.phone || 'No direct contact'}
+                            {lead.source}
                           </div>
                         </td>
 
@@ -720,24 +745,76 @@ export default function LeadsPage() {
                     />
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-[12px] font-medium text-[#171B26] mb-1.5">Lead Contact First Name</label>
-                      <input
-                        type="text"
-                        value={formData.first_name}
-                        onChange={(e) => setFormData({ ...formData, first_name: e.target.value })}
-                        className="w-full text-[13px] rounded-md border border-[#E7EAF0] bg-white px-3 py-2 text-[#171B26] placeholder:text-[#9AA2B1] focus:outline-none focus:border-[#3659C9] focus:ring-1 focus:ring-[#3659C9] transition-all"
-                      />
+                  <div>
+                    <label className="block text-[12px] font-medium text-[#171B26] mb-1.5">Lead Owner</label>
+                    <Select
+                      value={formData.assigned_to || 'unassigned'}
+                      onValueChange={(val) =>
+                        setFormData({ ...formData, assigned_to: val === 'unassigned' ? '' : val })
+                      }
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select Lead Owner" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="unassigned">Unassigned</SelectItem>
+                        {orgMembers.map((m) => (
+                          <SelectItem key={m.user_id} value={m.user_id}>
+                            {m.user?.full_name || m.user?.email || m.user_id}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* Optional Contact Details (saved to Contacts module when provided) */}
+                  <div className="pt-2 border-t border-[#E7EAF0] space-y-3">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-[#697386]">
+                      Contact Details (Optional — adds to Contacts)
+                    </p>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-[12px] font-medium text-[#171B26] mb-1.5">Contact First Name</label>
+                        <input
+                          type="text"
+                          placeholder="First name"
+                          value={formData.first_name}
+                          onChange={(e) => setFormData({ ...formData, first_name: e.target.value })}
+                          className="w-full text-[13px] rounded-md border border-[#E7EAF0] bg-white px-3 py-2 text-[#171B26] placeholder:text-[#9AA2B1] focus:outline-none focus:border-[#3659C9] focus:ring-1 focus:ring-[#3659C9] transition-all"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[12px] font-medium text-[#171B26] mb-1.5">Contact Last Name</label>
+                        <input
+                          type="text"
+                          placeholder="Last name"
+                          value={formData.last_name}
+                          onChange={(e) => setFormData({ ...formData, last_name: e.target.value })}
+                          className="w-full text-[13px] rounded-md border border-[#E7EAF0] bg-white px-3 py-2 text-[#171B26] placeholder:text-[#9AA2B1] focus:outline-none focus:border-[#3659C9] focus:ring-1 focus:ring-[#3659C9] transition-all"
+                        />
+                      </div>
                     </div>
-                    <div>
-                      <label className="block text-[12px] font-medium text-[#171B26] mb-1.5">Last Name</label>
-                      <input
-                        type="text"
-                        value={formData.last_name}
-                        onChange={(e) => setFormData({ ...formData, last_name: e.target.value })}
-                        className="w-full text-[13px] rounded-md border border-[#E7EAF0] bg-white px-3 py-2 text-[#171B26] placeholder:text-[#9AA2B1] focus:outline-none focus:border-[#3659C9] focus:ring-1 focus:ring-[#3659C9] transition-all"
-                      />
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-[12px] font-medium text-[#171B26] mb-1.5">Contact Email</label>
+                        <input
+                          type="email"
+                          placeholder="contact@company.com"
+                          value={formData.email}
+                          onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                          className="w-full text-[13px] rounded-md border border-[#E7EAF0] bg-white px-3 py-2 text-[#171B26] placeholder:text-[#9AA2B1] focus:outline-none focus:border-[#3659C9] focus:ring-1 focus:ring-[#3659C9] transition-all"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[12px] font-medium text-[#171B26] mb-1.5">Mobile Number</label>
+                        <input
+                          type="tel"
+                          placeholder="+91 98765 43210"
+                          value={formData.phone}
+                          onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                          className="w-full text-[13px] rounded-md border border-[#E7EAF0] bg-white px-3 py-2 text-[#171B26] placeholder:text-[#9AA2B1] focus:outline-none focus:border-[#3659C9] focus:ring-1 focus:ring-[#3659C9] transition-all"
+                        />
+                      </div>
                     </div>
                   </div>
 
@@ -1050,11 +1127,9 @@ export default function LeadsPage() {
 
               <div className="space-y-2.5 text-sm">
                 <div className="flex items-center justify-between py-2 border-b border-[#E7EAF0]">
-                  <span className="text-xs text-[#697386]">Contact Person</span>
+                  <span className="text-xs text-[#697386]">Lead Owner</span>
                   <span className="text-xs font-medium text-[#171B26]">
-                    {viewingLead.first_name || viewingLead.last_name
-                      ? `${viewingLead.first_name || ''} ${viewingLead.last_name || ''}`.trim()
-                      : 'Unassigned'}
+                    {getOwnerLabel(viewingLead.assigned_to)}
                   </span>
                 </div>
                 <div className="flex items-center justify-between py-2 border-b border-[#E7EAF0]">

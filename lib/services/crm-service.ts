@@ -315,7 +315,7 @@ export const CRMService = {
       console.warn('Auto-claim invitations notice:', claimErr);
     }
 
-    // Super Admin check: Super Admins (e.g. arunkumar@vhan.co.in) have universal visibility
+    // Super Admin check: Super Admins (e.g. arunkumar@vhanbe.com) have universal visibility
     // and Owner-level oversight across every organization in the platform.
     if (cleanEmail && isSuperAdmin(cleanEmail)) {
       try {
@@ -1533,21 +1533,54 @@ export const CRMService = {
   createLead: async (orgId: string, data: Partial<Lead>, creatorId: string): Promise<Lead> => {
     invalidateCRMCache(orgId);
     const supabase = createBrowserClient();
+
+    // If contact details were provided on the lead form, add them to the Contacts module
+    let linkedContactId: string | null = null;
+    const hasContactInfo = Boolean(
+      data.first_name?.trim() ||
+      data.last_name?.trim() ||
+      data.email?.trim() ||
+      data.phone?.trim()
+    );
+
+    if (hasContactInfo) {
+      const { data: createdContact } = await supabase
+        .from('contacts')
+        .insert({
+          organization_id: orgId,
+          first_name: data.first_name?.trim() || data.title || 'Contact',
+          last_name: data.last_name?.trim() || '',
+          email: data.email?.trim() || null,
+          phone: data.phone?.trim() || null,
+          company_name: data.company?.trim() || null,
+          status: 'lead',
+          assigned_to: data.assigned_to || creatorId,
+          created_by: creatorId,
+        })
+        .select('id')
+        .single();
+
+      if (createdContact?.id) {
+        linkedContactId = createdContact.id;
+      }
+    }
+
     const { data: lead, error } = await supabase
       .from('leads')
       .insert({
         organization_id: orgId,
         title: data.title,
-        first_name: data.first_name || null,
-        last_name: data.last_name || null,
-        email: data.email || null,
-        phone: data.phone || null,
-        company: data.company || null,
+        first_name: data.first_name?.trim() || null,
+        last_name: data.last_name?.trim() || null,
+        email: data.email?.trim() || null,
+        phone: data.phone?.trim() || null,
+        company: data.company?.trim() || null,
         source: data.source || 'Website',
         status: data.status || 'New',
         priority: data.priority || 'Medium',
         value: parseNumericValue(data.value),
         assigned_to: data.assigned_to || creatorId,
+        converted_contact_id: linkedContactId,
         created_by: creatorId,
       })
       .select()
@@ -1560,11 +1593,50 @@ export const CRMService = {
   updateLead: async (leadId: string, orgId: string, updates: Partial<Lead>): Promise<Lead> => {
     invalidateCRMCache(orgId);
     const supabase = createBrowserClient();
-    const cleanUpdates = {
+    const cleanUpdates: Record<string, any> = {
       ...updates,
       ...(updates.value !== undefined ? { value: parseNumericValue(updates.value) } : {}),
       updated_at: new Date().toISOString(),
     };
+
+    const hasContactInfo = Boolean(
+      updates.first_name?.trim() ||
+      updates.last_name?.trim() ||
+      updates.email?.trim() ||
+      updates.phone?.trim()
+    );
+
+    if (hasContactInfo) {
+      const { data: existingLead } = await supabase
+        .from('leads')
+        .select('converted_contact_id, title, assigned_to, created_by')
+        .eq('id', leadId)
+        .eq('organization_id', orgId)
+        .maybeSingle();
+
+      if (existingLead && !existingLead.converted_contact_id) {
+        const { data: createdContact } = await supabase
+          .from('contacts')
+          .insert({
+            organization_id: orgId,
+            first_name: updates.first_name?.trim() || updates.title || existingLead.title || 'Contact',
+            last_name: updates.last_name?.trim() || '',
+            email: updates.email?.trim() || null,
+            phone: updates.phone?.trim() || null,
+            company_name: updates.company?.trim() || null,
+            status: 'lead',
+            assigned_to: updates.assigned_to || existingLead.assigned_to || existingLead.created_by,
+            created_by: existingLead.created_by || updates.assigned_to,
+          })
+          .select('id')
+          .single();
+
+        if (createdContact?.id) {
+          cleanUpdates.converted_contact_id = createdContact.id;
+        }
+      }
+    }
+
     const { data, error } = await supabase
       .from('leads')
       .update(cleanUpdates)
@@ -1589,7 +1661,7 @@ export const CRMService = {
     if (error) throw new Error(error.message);
   },
 
-  convertLead: async (leadId: string, orgId: string, userId: string): Promise<{ contact: Contact; deal?: Deal }> => {
+  convertLead: async (leadId: string, orgId: string, userId: string): Promise<{ contact?: Contact; deal?: Deal }> => {
     invalidateCRMCache(orgId);
     const supabase = createBrowserClient();
     const { data: lead, error: leadError } = await supabase
@@ -1601,27 +1673,7 @@ export const CRMService = {
 
     if (leadError || !lead) throw new Error('Lead not found');
 
-    // 1. Create Contact
-    const { data: contact, error: contactError } = await supabase
-      .from('contacts')
-      .insert({
-        organization_id: orgId,
-        first_name: lead.first_name || lead.title,
-        last_name: lead.last_name || '',
-        email: lead.email,
-        phone: lead.phone,
-        company_name: lead.company,
-        status: 'customer',
-        notes: `Converted from lead "${lead.title}"`,
-        assigned_to: lead.assigned_to || userId,
-        created_by: userId,
-      })
-      .select()
-      .single();
-
-    if (contactError) throw new Error(contactError.message);
-
-    // 2. Create Deal if value > 0
+    // Create Deal if value > 0 (do not automatically create a Contact from a Lead)
     let deal: Deal | undefined;
     const { data: pipeline } = await supabase
       .from('pipelines')
@@ -1647,7 +1699,7 @@ export const CRMService = {
             organization_id: orgId,
             pipeline_id: pipeline.id,
             stage_id: firstStage.id,
-            contact_id: contact.id,
+            contact_id: null,
             title: lead.company ? `${lead.company} - Deal` : `${lead.title} - Deal`,
             value: leadValue,
             expected_close_date: new Date(Date.now() + 30 * 86400000).toISOString().split('T')[0],
@@ -1662,29 +1714,29 @@ export const CRMService = {
       }
     }
 
-    // 3. Update Lead status
+    // Update Lead status
     await supabase
       .from('leads')
       .update({
         status: 'Converted',
-        converted_contact_id: contact.id,
+        converted_contact_id: null,
         converted_deal_id: deal ? deal.id : null,
         updated_at: new Date().toISOString(),
       })
       .eq('id', leadId);
 
-    // 4. Record Activity
+    // Record Activity
     await supabase.from('activities').insert({
       organization_id: orgId,
       type: 'note',
       title: 'Converted Lead',
-      description: `Converted lead "${lead.title}" into customer contact and pipeline deal`,
+      description: `Converted lead "${lead.title}"${deal ? ' into pipeline deal' : ''}`,
       performed_by: userId,
       related_type: 'lead',
       related_id: lead.id,
     });
 
-    return { contact: contact as Contact, deal };
+    return { deal };
   },
 
   // Deals & Pipelines

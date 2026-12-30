@@ -312,6 +312,22 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ success: true });
     }
 
+    // Permanently delete an organization (cascades to members, apps, and workspace records)
+    if (body.action === 'delete_org') {
+      const { organizationId } = body;
+      if (!organizationId) {
+        return NextResponse.json({ error: 'Missing organizationId' }, { status: 400 });
+      }
+      const { error: delErr } = await admin
+        .from('organizations')
+        .delete()
+        .eq('id', organizationId);
+      if (delErr) {
+        return NextResponse.json({ error: delErr.message }, { status: 500 });
+      }
+      return NextResponse.json({ success: true });
+    }
+
     // Direct toggle of an app for an existing organization
     if (body.action === 'toggle_org_app') {
       const { organizationId, appSlug, enabled } = body;

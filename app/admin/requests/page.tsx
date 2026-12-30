@@ -22,6 +22,7 @@ import {
 import { useWorkspace } from '../../../components/providers/workspace-provider';
 import { toast } from '../../../lib/stores/toast-store';
 import { ToastContainer } from '../../../components/ui/toast-container';
+import { Skeleton } from '../../../components/ui/skeleton';
 import {
   Select,
   SelectContent,
@@ -64,11 +65,11 @@ type MainTab = 'orgs' | 'requests' | 'invites';
 type OrgFilter = 'all' | 'crm' | 'hrm' | 'active' | 'disabled';
 
 interface PendingConfirm {
-  type: 'app' | 'org';
+  type: 'app' | 'org' | 'delete_org';
   orgId: string;
   orgName: string;
   appSlug?: string;
-  nextValue: boolean;
+  nextValue?: boolean;
 }
 
 export default function SuperAdminOverviewPage() {
@@ -100,8 +101,8 @@ export default function SuperAdminOverviewPage() {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [editingInvite, setEditingInvite] = useState<CreationInviteRow | null>(null);
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
+  const loadData = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const res = await fetch('/api/admin/app-requests');
       const json = await res.json();
@@ -128,8 +129,13 @@ export default function SuperAdminOverviewPage() {
   }, []);
 
   useEffect(() => {
-    if (!isLoading && currentUser) {
-      loadData();
+    if (!isLoading) {
+      if (currentUser) {
+        loadData();
+      } else {
+        setAuthorized(false);
+        setLoading(false);
+      }
     }
   }, [isLoading, currentUser, loadData]);
 
@@ -145,11 +151,16 @@ export default function SuperAdminOverviewPage() {
               appSlug: confirmAction.appSlug,
               enabled: confirmAction.nextValue,
             }
-          : {
-              action: 'toggle_org_disabled',
-              organizationId: confirmAction.orgId,
-              is_disabled: confirmAction.nextValue,
-            };
+          : confirmAction.type === 'delete_org'
+            ? {
+                action: 'delete_org',
+                organizationId: confirmAction.orgId,
+              }
+            : {
+                action: 'toggle_org_disabled',
+                organizationId: confirmAction.orgId,
+                is_disabled: confirmAction.nextValue,
+              };
 
       const res = await fetch('/api/admin/app-requests', {
         method: 'PATCH',
@@ -162,10 +173,12 @@ export default function SuperAdminOverviewPage() {
       toast.success(
         confirmAction.type === 'app'
           ? `${confirmAction.appSlug?.toUpperCase()} ${confirmAction.nextValue ? 'enabled' : 'disabled'} for ${confirmAction.orgName}`
-          : `${confirmAction.orgName} ${confirmAction.nextValue ? 'disabled' : 'enabled'}`
+          : confirmAction.type === 'delete_org'
+            ? `Organization "${confirmAction.orgName}" deleted`
+            : `${confirmAction.orgName} ${confirmAction.nextValue ? 'disabled' : 'enabled'}`
       );
       setConfirmAction(null);
-      loadData();
+      loadData(true);
     } catch (err: any) {
       toast.error(err?.message || 'Action failed');
     } finally {
@@ -361,7 +374,46 @@ export default function SuperAdminOverviewPage() {
 
       <main className="max-w-6xl mx-auto px-6 py-8 space-y-6">
         {loading ? (
-          <div className="text-sm text-muted-foreground">Loading Super Admin console...</div>
+          <div className="space-y-6">
+            <section className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+              {[1, 2, 3, 4].map((i) => (
+                <div key={i} className="rounded-xl border border-border bg-white p-4 space-y-2">
+                  <Skeleton className="h-3 w-28" />
+                  <Skeleton className="h-7 w-14" />
+                </div>
+              ))}
+            </section>
+            <div className="flex flex-wrap gap-2 border-b border-border pb-3">
+              {[1, 2, 3].map((i) => (
+                <Skeleton key={i} className="h-8 w-36 rounded-lg" />
+              ))}
+            </div>
+            <section className="rounded-xl border border-border bg-white overflow-hidden">
+              <div className="px-5 py-4 border-b border-border flex flex-wrap items-center justify-between gap-3">
+                <Skeleton className="h-4 w-36" />
+                <div className="flex items-center gap-2">
+                  <Skeleton className="h-8 w-44 rounded-lg" />
+                  <Skeleton className="h-8 w-52 rounded-lg" />
+                </div>
+              </div>
+              <div className="divide-y divide-border">
+                {[1, 2, 3, 4, 5].map((i) => (
+                  <div key={i} className="px-5 py-4 flex flex-wrap items-center justify-between gap-4">
+                    <div className="space-y-1.5">
+                      <Skeleton className="h-4 w-44" />
+                      <Skeleton className="h-3 w-28" />
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Skeleton className="h-7 w-24 rounded-lg" />
+                      <Skeleton className="h-7 w-24 rounded-lg" />
+                      <Skeleton className="h-7 w-24 rounded-lg" />
+                      <Skeleton className="h-7 w-20 rounded-lg" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          </div>
         ) : authorized === false ? (
           <div className="rounded-xl border border-border bg-white p-8 text-center">
             <p className="font-medium">Super Admin access required</p>
@@ -566,6 +618,22 @@ export default function SuperAdminOverviewPage() {
                             >
                               <Power className="w-3.5 h-3.5" />
                               {org.is_disabled ? 'Enable Org' : 'Disable Org'}
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setConfirmAction({
+                                  type: 'delete_org',
+                                  orgId: org.id,
+                                  orgName: org.name,
+                                })
+                              }
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-red-200 bg-white text-red-600 hover:bg-red-50 shadow-xs transition-colors cursor-pointer"
+                              title={`Delete ${org.name}`}
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              Delete
                             </button>
                           </div>
                         </div>
@@ -947,14 +1015,18 @@ export default function SuperAdminOverviewPage() {
                 <h3 className="text-base font-semibold">
                   {confirmAction.type === 'app'
                     ? `${confirmAction.nextValue ? 'Enable' : 'Disable'} ${confirmAction.appSlug?.toUpperCase()}?`
-                    : `${confirmAction.nextValue ? 'Disable' : 'Enable'} Organization?`}
+                    : confirmAction.type === 'delete_org'
+                      ? 'Delete Organization?'
+                      : `${confirmAction.nextValue ? 'Disable' : 'Enable'} Organization?`}
                 </h3>
                 <p className="text-sm text-muted-foreground mt-1">
                   {confirmAction.type === 'app'
                     ? `Do you want to ${confirmAction.nextValue ? 'enable' : 'disable'} ${confirmAction.appSlug?.toUpperCase()} for "${confirmAction.orgName}"?`
-                    : confirmAction.nextValue
-                      ? `Do you want to disable "${confirmAction.orgName}"? Users will see that the organization is currently disabled, and no data will be deleted.`
-                      : `Do you want to re-enable "${confirmAction.orgName}" so members can access their workspace again?`}
+                    : confirmAction.type === 'delete_org'
+                      ? `Are you sure you want to permanently delete "${confirmAction.orgName}"? This will remove the organization, its members, and all associated workspace data. This action cannot be undone.`
+                      : confirmAction.nextValue
+                        ? `Do you want to disable "${confirmAction.orgName}"? Users will see that the organization is currently disabled, and no data will be deleted.`
+                        : `Do you want to re-enable "${confirmAction.orgName}" so members can access their workspace again?`}
                 </p>
               </div>
             </div>
@@ -973,13 +1045,20 @@ export default function SuperAdminOverviewPage() {
                 disabled={processing}
                 onClick={executeConfirmedAction}
                 className={`px-4 py-2 rounded-lg text-xs font-semibold text-white cursor-pointer disabled:opacity-50 ${
+                  confirmAction.type === 'delete_org' ||
                   (confirmAction.type === 'org' && confirmAction.nextValue) ||
                   (confirmAction.type === 'app' && !confirmAction.nextValue)
                     ? 'bg-red-600 hover:bg-red-700'
                     : 'bg-primary hover:opacity-90 text-primary-foreground'
                 }`}
               >
-                {processing ? 'Updating...' : 'Yes, Confirm'}
+                {processing
+                  ? confirmAction.type === 'delete_org'
+                    ? 'Deleting...'
+                    : 'Updating...'
+                  : confirmAction.type === 'delete_org'
+                    ? 'Yes, Delete'
+                    : 'Yes, Confirm'}
               </button>
             </div>
           </div>

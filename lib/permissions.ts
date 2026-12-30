@@ -178,7 +178,6 @@ export function hasAnyRole(
  * Super Admin accounts that possess multi-organization visibility and global management access.
  */
 export const SUPER_ADMIN_EMAILS: string[] = [
-  'arunkumar@vhan.co.in',
   'arunkumar@vhanbe.com',
 ];
 

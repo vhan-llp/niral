@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { AppShell } from '../../../components/layout/app-shell';
 import { useWorkspace } from '../../../components/providers/workspace-provider';
 import { CRMService, parseNumericValue } from '../../../lib/services/crm-service';
-import { Deal, Pipeline, PipelineStage, Contact, Task } from '../../../lib/types/crm';
+import { Deal, Pipeline, PipelineStage, Contact, Task, OrganizationMember } from '../../../lib/types/crm';
 import { hasPermission } from '../../../lib/permissions';
 import { toast } from '../../../lib/stores/toast-store';
 import { ConfirmDialog } from '../../../components/ui/confirm-dialog';
@@ -14,7 +14,7 @@ import { SlideOverDrawer } from '../../../components/ui/drawer';
 import {
   BarChart3,
   Plus,
-  DollarSign,
+  IndianRupee,
   Calendar,
   Building,
   User,
@@ -57,6 +57,7 @@ export default function DealsPage() {
   const [selectedPipelineId, setSelectedPipelineId] = useState<string>('');
   const [deals, setDeals] = useState<Deal[]>([]);
   const [contacts, setContacts] = useState<Contact[]>([]);
+  const [orgMembers, setOrgMembers] = useState<OrganizationMember[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   // Tab View State: 'pipeline' (Active Kanban), 'lost' (Closed Lost), 'inactive' (Dormant / On-Hold)
@@ -89,6 +90,7 @@ export default function DealsPage() {
     pipeline_id: '',
     stage_id: '',
     contact_id: '',
+    owner_id: currentUser?.id || '',
     expected_close_date: new Date(Date.now() + 30 * 86400000).toISOString().split('T')[0],
     status: 'open' as Deal['status'],
   }));
@@ -113,6 +115,7 @@ export default function DealsPage() {
     if (effectiveOrgIds.length === 0) {
       setDeals([]);
       setContacts([]);
+      setOrgMembers([]);
       setIsLoading(false);
       return;
     }
@@ -121,14 +124,24 @@ export default function DealsPage() {
     }
     try {
       const pipeOrgId = currentOrg?.id || effectiveOrgIds[0];
-      const [pipes, dealList, contactList] = await Promise.all([
+      const [pipes, dealList, contactList, membersData] = await Promise.all([
         CRMService.getPipelines(pipeOrgId),
         CRMService.getDeals(effectiveOrgIds),
         CRMService.getContacts(effectiveOrgIds),
+        CRMService.getOrganizationMembers(effectiveOrgIds),
       ]);
       setPipelines(pipes);
       setDeals(dealList);
       setContacts(contactList);
+      const uniqueMembers: OrganizationMember[] = [];
+      const seenUserIds = new Set<string>();
+      for (const m of membersData) {
+        if (m.status === 'approved' && !seenUserIds.has(m.user_id)) {
+          seenUserIds.add(m.user_id);
+          uniqueMembers.push(m);
+        }
+      }
+      setOrgMembers(uniqueMembers);
 
       if (pipes.length > 0) {
         // Auto-select pipeline that has deals or is default
@@ -354,6 +367,15 @@ export default function DealsPage() {
     message: '',
   });
 
+  const getOwnerLabel = useCallback(
+    (ownerId?: string | null) => {
+      if (!ownerId) return 'Unassigned';
+      const member = orgMembers.find((m) => m.user_id === ownerId);
+      return member?.user?.full_name || member?.user?.email || 'Assigned Member';
+    },
+    [orgMembers]
+  );
+
   const handleOpenCreateModal = () => {
     const defaultPipe = pipelines.find((p) => p.id === selectedPipelineId) || pipelines[0];
     const firstStage = defaultPipe?.stages?.[0];
@@ -365,6 +387,7 @@ export default function DealsPage() {
       pipeline_id: defaultPipe?.id || '',
       stage_id: firstStage?.id || '',
       contact_id: '',
+      owner_id: currentUser?.id || '',
       expected_close_date: new Date(Date.now() + 30 * 86400000).toISOString().split('T')[0],
       status: 'open',
     });
@@ -384,6 +407,7 @@ export default function DealsPage() {
       pipeline_id: deal.pipeline_id || pipe?.id || '',
       stage_id: deal.stage_id || pipe?.stages?.[0]?.id || '',
       contact_id: deal.contact_id || '',
+      owner_id: deal.owner_id || currentUser?.id || '',
       expected_close_date: deal.expected_close_date || '',
       status: deal.status || 'open',
     });
@@ -402,6 +426,7 @@ export default function DealsPage() {
           pipeline_id: formData.pipeline_id || undefined,
           stage_id: formData.stage_id || undefined,
           contact_id: formData.contact_id || null,
+          owner_id: formData.owner_id || currentUser.id,
           expected_close_date: formData.expected_close_date || null,
           status: formData.status,
         });
@@ -417,6 +442,7 @@ export default function DealsPage() {
                   pipeline_id: formData.pipeline_id || prev.pipeline_id,
                   stage_id: formData.stage_id || prev.stage_id,
                   contact_id: formData.contact_id || null,
+                  owner_id: formData.owner_id || currentUser.id,
                   expected_close_date: formData.expected_close_date || null,
                   status: formData.status,
                   contact: contacts.find((c) => c.id === formData.contact_id) || prev.contact,
@@ -637,7 +663,7 @@ export default function DealsPage() {
 
           <div className="bg-white p-4 rounded-xl border border-[#E7EAF0] shadow-xs flex items-center space-x-3.5">
             <div className="w-10 h-10 rounded-lg bg-[#ECFDF5] text-[#047857] flex items-center justify-center flex-shrink-0">
-              <DollarSign className="w-5 h-5" />
+              <IndianRupee className="w-5 h-5" />
             </div>
             <div className="min-w-0">
               <p className="text-xs font-semibold uppercase tracking-wider text-[#697386]">Won Revenue</p>
@@ -1414,16 +1440,16 @@ export default function DealsPage() {
                 </div>
 
                 <div>
-                  <label className="block text-[12px] font-medium text-[#171B26] mb-1.5">Related Contact / Client</label>
+                  <label className="block text-[12px] font-medium text-[#171B26] mb-1.5">Deal Owner</label>
                   <select
-                    value={formData.contact_id}
-                    onChange={(e) => setFormData({ ...formData, contact_id: e.target.value })}
+                    value={formData.owner_id}
+                    onChange={(e) => setFormData({ ...formData, owner_id: e.target.value })}
                     className="w-full text-[13px] rounded-md border border-[#E7EAF0] bg-white px-3 py-2 text-[#171B26] focus:outline-none focus:border-[#3659C9] focus:ring-1 focus:ring-[#3659C9] transition-all"
                   >
-                    <option value="">No Contact Selected</option>
-                    {contacts.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.first_name} {c.last_name} ({c.company_name || 'No company'})
+                    <option value="">Unassigned</option>
+                    {orgMembers.map((m) => (
+                      <option key={m.user_id} value={m.user_id}>
+                        {m.user?.full_name || m.user?.email || m.user_id}
                       </option>
                     ))}
                   </select>
@@ -1561,6 +1587,12 @@ export default function DealsPage() {
 
                 {/* Deal Details */}
                 <div className="space-y-2 text-xs">
+                  <div className="flex justify-between py-1.5 border-b border-[#E7EAF0]">
+                    <span className="text-[#697386]">Deal Owner:</span>
+                    <span className="font-medium text-[#171B26]">
+                      {getOwnerLabel(viewingDeal.owner_id)}
+                    </span>
+                  </div>
                   {viewingDeal.expected_close_date && (
                     <div className="flex justify-between py-1.5 border-b border-[#E7EAF0]">
                       <span className="text-[#697386]">Expected Closing Date:</span>
