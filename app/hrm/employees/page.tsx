@@ -246,7 +246,7 @@ export default function HrmEmployeesPage() {
           title={canView ? 'Employees & Directory' : 'People Directory'}
           description={
             canView
-              ? 'Team directory, biometric IDs, reporting managers, and joining dates'
+              ? 'Team directory, reporting managers, and joining dates'
               : 'Browse teammates, departments, and roles across your organization'
           }
           actions={
@@ -282,6 +282,7 @@ export default function HrmEmployeesPage() {
         >
           {editing && (
             <form onSubmit={handleSaveProfile} className="space-y-4">
+              {/* Biometric ID hidden while biometric attendance is disabled
               <div>
                 <label className="block text-xs font-medium text-[#171B26] mb-1">Biometric User ID (B100)</label>
                 <Input
@@ -291,6 +292,7 @@ export default function HrmEmployeesPage() {
                   placeholder="e.g. 101"
                 />
               </div>
+              */}
               <div>
                 <label className="block text-xs font-medium text-[#171B26] mb-1">Joining Date</label>
                 <Input
@@ -405,11 +407,13 @@ export default function HrmEmployeesPage() {
                       {emp.email}
                       {emp.designation ? ` · ${emp.designation}` : ''}
                       {emp.department ? ` (${emp.department})` : ''}
+                      {/* Biometric ID hidden while biometric attendance is disabled
                       {canView
                         ? emp.biometricUserId
                           ? ` · Bio ID: ${emp.biometricUserId}`
                           : ' · No Bio ID'
                         : ''}
+                      */}
                       {canView && emp.joiningDate ? ` · Joined: ${emp.joiningDate}` : ''}
                     </div>
                   </div>

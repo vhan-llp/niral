@@ -203,12 +203,14 @@ export default function EmployeeDetailPage() {
                           {employee.joiningDate || 'Not set'}
                         </span>
                       </div>
+                      {/* Biometric ID hidden while biometric attendance is disabled
                       <div className="py-3 flex items-center justify-between">
                         <span className="text-[#646B7A]">Biometric ID</span>
                         <span className="font-mono font-medium text-[#0A0D14]">
                           {employee.biometricUserId || 'Not mapped'}
                         </span>
                       </div>
+                      */}
                     </>
                   )}
                 </div>
