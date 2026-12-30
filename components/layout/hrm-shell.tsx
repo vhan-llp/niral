@@ -31,14 +31,14 @@ const hrmNav = [
   { name: 'Team Calendar', href: '/hrm/calendar', icon: CalendarDays, roles: null },
   { name: 'Team Requests', href: '/hrm/team-requests', icon: Inbox, roles: ['owner', 'admin', 'hr', 'manager'] },
   { name: 'Attendance', href: '/hrm/attendance', icon: Clock, roles: null },
-  { name: 'Directory', href: '/hrm/employees', icon: Users, roles: null },
+  { name: 'Directory', href: '/hrm/employees', icon: Users, roles: ['owner', 'admin', 'hr', 'manager'] },
   { name: 'Holidays', href: '/hrm/holidays', icon: CalendarDays, roles: null },
   { name: 'Reports', href: '/hrm/reports', icon: PieChart, roles: ['owner', 'admin', 'hr', 'manager'] },
   { name: 'Policy Settings', href: '/hrm/settings', icon: Settings, roles: ['owner', 'admin', 'hr'] },
 ];
 
 const orgNav = [
-  { name: 'Team & Invites', employeeName: 'Team Members', href: '/team?app=hrm', icon: UserCheck, adminOnly: false },
+  { name: 'Team & Invites', employeeName: 'Team Members', href: '/team?app=hrm', icon: UserCheck, adminOnly: true },
 ];
 
 export function HrmAccessRestricted({

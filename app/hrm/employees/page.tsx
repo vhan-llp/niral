@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Users, Edit2, RefreshCw, Search } from 'lucide-react';
-import { HrmShell } from '../../../components/layout/hrm-shell';
+import { HrmShell, HrmAccessRestricted } from '../../../components/layout/hrm-shell';
 import { useWorkspace } from '../../../components/providers/workspace-provider';
 import { createClient } from '../../../lib/supabase/client';
 import { toast } from '../../../lib/stores/toast-store';
@@ -48,7 +48,10 @@ export default function HrmEmployeesPage() {
   const canView = canAccessHrmManagement(currentRole, currentStatus, true);
 
   const loadEmployees = useCallback(async () => {
-    if (!currentOrg?.id) return;
+    if (!currentOrg?.id || !canView) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const supabase = createClient();
@@ -110,6 +113,14 @@ export default function HrmEmployeesPage() {
   useEffect(() => {
     loadEmployees();
   }, [loadEmployees]);
+
+  if (!canView) {
+    return (
+      <HrmShell>
+        <HrmAccessRestricted description="Only Owners, Admins, HR, and Managers can view the team directory." />
+      </HrmShell>
+    );
+  }
 
   async function handleSaveProfile(e: React.FormEvent) {
     e.preventDefault();
