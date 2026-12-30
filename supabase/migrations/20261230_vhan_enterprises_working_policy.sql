@@ -22,7 +22,7 @@ DECLARE
   v_join_day INT;
   v_alloc NUMERIC(5,2);
 BEGIN
-  IF NOT (
+  IF auth.uid() IS NOT NULL AND NOT (
     public.is_super_admin()
     OR EXISTS (
       SELECT 1 FROM public.organization_members om
@@ -134,7 +134,7 @@ BEGIN
         p_org_id, v_member.member_id, v_lt.id, v_year, v_alloc
       )
       ON CONFLICT (organization_member_id, leave_type_id, year) DO UPDATE SET
-        allocated_days = GREATEST(public.hrm_leave_balances.allocated_days, EXCLUDED.allocated_days),
+        allocated_days = EXCLUDED.allocated_days,
         updated_at = timezone('utc'::text, now());
     END LOOP;
   END LOOP;
@@ -155,7 +155,7 @@ DECLARE
   v_join_day INT;
   v_alloc NUMERIC(5,2);
 BEGIN
-  IF NOT (
+  IF auth.uid() IS NOT NULL AND NOT (
     public.is_super_admin()
     OR EXISTS (
       SELECT 1 FROM public.organization_members om
@@ -220,7 +220,7 @@ BEGIN
         p_org_id, v_member.member_id, v_lt.id, v_year, v_alloc
       )
       ON CONFLICT (organization_member_id, leave_type_id, year) DO UPDATE SET
-        allocated_days = GREATEST(public.hrm_leave_balances.allocated_days, EXCLUDED.allocated_days),
+        allocated_days = EXCLUDED.allocated_days,
         updated_at = timezone('utc'::text, now());
     END LOOP;
   END LOOP;
@@ -363,5 +363,8 @@ BEGIN
       allow_advance_credit = EXCLUDED.allow_advance_credit,
       accrual_cadence = EXCLUDED.accrual_cadence,
       category = EXCLUDED.category;
+
+    -- Recalculate current-year balances for existing members based on when they actually joined
+    PERFORM public.sync_hrm_balances_for_org(v_org.id);
   END LOOP;
 END $$;

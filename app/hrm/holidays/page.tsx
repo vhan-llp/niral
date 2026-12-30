@@ -6,7 +6,7 @@ import { HrmShell } from '../../../components/layout/hrm-shell';
 import { useWorkspace } from '../../../components/providers/workspace-provider';
 import { createClient } from '../../../lib/supabase/client';
 import { toast } from '../../../lib/stores/toast-store';
-import { hasPermission } from '../../../lib/permissions';
+import { isOrgAdmin } from '../../../lib/permissions';
 import { PageHeader } from '../../../components/ui/page-header';
 import { Button } from '../../../components/ui/button';
 import { Input } from '../../../components/ui/input';
@@ -30,15 +30,16 @@ interface HolidayRow {
 }
 
 export default function HrmHolidaysPage() {
-  const { currentOrg, currentRole, currentStatus } = useWorkspace();
+  const { currentOrg, currentRole, currentStatus, currentUser } = useWorkspace();
   const [year, setYear] = useState(() => new Date().getFullYear());
+  const [hasAutoSwitchedYear, setHasAutoSwitchedYear] = useState(false);
   const [holidays, setHolidays] = useState<HolidayRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [name, setName] = useState('');
   const [date, setDate] = useState('');
   const [isOptional, setIsOptional] = useState(false);
 
-  const isAdmin = hasPermission(currentRole, currentStatus, 'members:manage_roles');
+  const isAdmin = isOrgAdmin(currentRole, currentStatus, currentUser);
 
   const loadHolidays = useCallback(async () => {
     if (!currentOrg?.id) return;
@@ -52,6 +53,20 @@ export default function HrmHolidaysPage() {
         .eq('year', year)
         .order('holiday_date', { ascending: true });
       if (error) throw error;
+      if ((data ?? []).length === 0 && !hasAutoSwitchedYear) {
+        const nextYear = year + 1;
+        const { data: nextData } = await supabase
+          .from('hrm_holidays')
+          .select('id')
+          .eq('organization_id', currentOrg.id)
+          .eq('year', nextYear)
+          .limit(1);
+        setHasAutoSwitchedYear(true);
+        if ((nextData ?? []).length > 0) {
+          setYear(nextYear);
+          return;
+        }
+      }
       setHolidays(data ?? []);
     } catch (err: any) {
       toast.error(err?.message || 'Failed to load holidays');
@@ -66,7 +81,7 @@ export default function HrmHolidaysPage() {
 
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault();
-    if (!currentOrg?.id || !name || !date) return;
+    if (!isAdmin || !currentOrg?.id || !name || !date) return;
     try {
       const supabase = createClient();
       const holidayYear = new Date(date).getFullYear();
@@ -90,6 +105,7 @@ export default function HrmHolidaysPage() {
   }
 
   async function handleDelete(id: string) {
+    if (!isAdmin) return;
     try {
       const supabase = createClient();
       const { error } = await supabase.from('hrm_holidays').delete().eq('id', id);

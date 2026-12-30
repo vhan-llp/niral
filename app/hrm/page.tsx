@@ -152,6 +152,24 @@ export default function HrmPage() {
       if (mId && visibleTypes.length > 0 && finalBalances.length === 0) {
         const currentMonth = new Date().getMonth() + 1;
         const quarter = Math.ceil(currentMonth / 3);
+        const [{ data: empProfile }, { data: memberRow }] = await Promise.all([
+          supabase
+            .from('hrm_employee_profiles')
+            .select('joining_date')
+            .eq('organization_member_id', mId)
+            .maybeSingle(),
+          supabase
+            .from('organization_members')
+            .select('joined_at, created_at')
+            .eq('id', mId)
+            .maybeSingle(),
+        ]);
+        const effectiveJoinRaw = empProfile?.joining_date || memberRow?.joined_at || memberRow?.created_at;
+        const joinDate = effectiveJoinRaw ? new Date(effectiveJoinRaw) : new Date();
+        const joinYear = joinDate.getFullYear();
+        const joinMonth = joinDate.getMonth() + 1;
+        const joinDay = joinDate.getDate();
+
         const approvedByType = reqs
           .filter((r) => r.status === 'approved' && new Date(r.start_date).getFullYear() === currentYear)
           .reduce<Record<string, number>>((acc, r) => {
@@ -166,7 +184,15 @@ export default function HrmPage() {
             if (lt.is_unlimited) {
               allocated = 0;
             } else if (lt.accrual_cadence === 'monthly' || (!lt.accrual_cadence && Number(lt.monthly_accrual) > 0)) {
-              allocated = Math.min(Number(lt.annual_quota || 999), currentMonth * Number(lt.monthly_accrual || 0));
+              let monthsCredit = currentMonth;
+              if (joinYear === currentYear) {
+                monthsCredit = joinMonth <= currentMonth
+                  ? (currentMonth - joinMonth) + (joinDay <= 15 ? 1 : 0.5)
+                  : 0;
+              } else if (joinYear > currentYear) {
+                monthsCredit = 0;
+              }
+              allocated = Math.min(Number(lt.annual_quota || 999), monthsCredit * Number(lt.monthly_accrual || 0));
             } else if (lt.accrual_cadence === 'quarterly') {
               allocated = Math.min(Number(lt.annual_quota || 999), Number(((Number(lt.annual_quota || 0) / 4) * quarter).toFixed(2)));
             }

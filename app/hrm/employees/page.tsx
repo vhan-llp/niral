@@ -59,7 +59,7 @@ export default function HrmEmployeesPage() {
       const [{ data: members, error: memErr }, { data: profiles }] = await Promise.all([
         supabase
           .from('organization_members')
-          .select('id, user_id, role, status')
+          .select('id, user_id, role, status, joined_at, created_at')
           .eq('organization_id', currentOrg.id)
           .eq('status', 'approved'),
         supabase
@@ -93,7 +93,7 @@ export default function HrmEmployeesPage() {
           biometricUserId: p?.biometric_user_id || '',
           department: p?.department || '',
           designation: p?.designation || '',
-          joiningDate: p?.joining_date || '',
+          joiningDate: p?.joining_date || (m.joined_at || m.created_at ? String(m.joined_at || m.created_at).slice(0, 10) : ''),
           gender: p?.gender || '',
           reportingManagerId: p?.reporting_manager_id || '',
         };
