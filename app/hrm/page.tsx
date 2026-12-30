@@ -239,6 +239,50 @@ export default function HrmPage() {
     }
   }, [loading, leaveTypes.length]);
 
+  const hasAvailablePaidLeave = balances.some((b) => {
+    const code = (b.leave_type?.code ?? '').toUpperCase();
+    const isLop = code === 'LOP' || b.leave_type?.category === 'unpaid';
+    const isWfh = code === 'WFH' || b.leave_type?.category === 'wfh';
+    if (isLop || isWfh) return false;
+    if (b.leave_type?.is_unlimited) return true;
+    const avail = Number(b.allocated_days) + Number(b.carried_forward_days) - Number(b.used_days);
+    return avail > 0;
+  });
+
+  const selectableLeaveTypes = leaveTypes.filter((lt) => {
+    const code = (lt.code ?? '').toUpperCase();
+    const isLop = code === 'LOP' || lt.category === 'unpaid';
+    if (isLop) return !hasAvailablePaidLeave;
+    return true;
+  });
+
+  const lopLeaveType = leaveTypes.find(
+    (lt) => (lt.code ?? '').toUpperCase() === 'LOP' || lt.category === 'unpaid'
+  );
+
+  useEffect(() => {
+    if (selectableLeaveTypes.length === 0) return;
+    const isCurrentValid = selectableLeaveTypes.some((lt) => lt.id === leaveTypeId);
+    if (!isCurrentValid) {
+      setLeaveTypeId(
+        !hasAvailablePaidLeave && lopLeaveType ? lopLeaveType.id : selectableLeaveTypes[0].id
+      );
+    } else if (!hasAvailablePaidLeave && lopLeaveType) {
+      const currentBal = balances.find((b) => b.leave_type_id === leaveTypeId);
+      const currentCode = (currentBal?.leave_type?.code ?? '').toUpperCase();
+      const isWfh = currentCode === 'WFH' || currentBal?.leave_type?.category === 'wfh';
+      if (currentBal && !isWfh) {
+        const avail =
+          Number(currentBal.allocated_days) +
+          Number(currentBal.carried_forward_days) -
+          Number(currentBal.used_days);
+        if (avail <= 0 && !currentBal.leave_type?.is_unlimited) {
+          setLeaveTypeId(lopLeaveType.id);
+        }
+      }
+    }
+  }, [selectableLeaveTypes, leaveTypeId, hasAvailablePaidLeave, lopLeaveType, balances]);
+
   const selectedLeaveType = leaveTypes.find((lt) => lt.id === leaveTypeId);
   const policyWorkDays = workPolicy?.work_days?.length ? workPolicy.work_days : [1, 2, 3, 4, 5];
   const halfDayWorkdays = isHalfDay
@@ -521,7 +565,7 @@ export default function HrmPage() {
                     <SelectValue placeholder="Select leave type..." />
                   </SelectTrigger>
                   <SelectContent>
-                    {leaveTypes.map((lt) => (
+                    {selectableLeaveTypes.map((lt) => (
                       <SelectItem key={lt.id} value={lt.id}>
                         {lt.name} ({lt.code})
                       </SelectItem>
