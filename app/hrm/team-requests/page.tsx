@@ -13,6 +13,7 @@ import { StatusBadge } from '../../../components/ui/status-badge';
 import { Button } from '../../../components/ui/button';
 import { EmptyState } from '../../../components/ui/empty-state';
 import { ListSkeleton } from '../../../components/ui/skeleton';
+import { SlideOverDrawer } from '../../../components/ui/drawer';
 
 type RequestRow = HrmLeaveRequest & {
   member_name?: string;
@@ -28,6 +29,7 @@ export default function HrmTeamRequestsPage() {
   const [statusFilter, setStatusFilter] = useState<string>('pending');
   const [scopeFilter, setScopeFilter] = useState<'direct' | 'all'>('all');
   const [loading, setLoading] = useState(true);
+  const [selectedRequest, setSelectedRequest] = useState<RequestRow | null>(null);
   const [reviewingId, setReviewingId] = useState<string | null>(null);
 
   const roleLower = (currentRole ?? '').toLowerCase();
@@ -195,7 +197,8 @@ export default function HrmTeamRequestsPage() {
                     return (
                     <div
                       key={req.id}
-                      className="px-4 py-3 flex flex-wrap items-center justify-between gap-4 text-sm hover:bg-[#FAFBFD] transition-colors"
+                      onClick={() => setSelectedRequest(req)}
+                      className="px-4 py-3 flex flex-wrap items-center justify-between gap-4 text-sm hover:bg-[#FAFBFD] transition-colors cursor-pointer"
                     >
                       <div className="min-w-0 flex-1">
                         <div className="font-medium text-[#171B26] flex flex-wrap items-center gap-2">
@@ -208,6 +211,7 @@ export default function HrmTeamRequestsPage() {
                           {overlapping.length > 0 && (
                             <Link
                               href="/hrm/calendar"
+                              onClick={(e) => e.stopPropagation()}
                               className="inline-flex items-center px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-medium hover:bg-amber-100 transition-colors"
                               title={overlapping.map((o) => o.member_name || 'Teammate').join(', ')}
                             >
@@ -229,7 +233,7 @@ export default function HrmTeamRequestsPage() {
                         )}
                       </div>
 
-                      <div className="flex items-center gap-2 shrink-0">
+                      <div className="flex items-center gap-2 shrink-0" onClick={(e) => e.stopPropagation()}>
                         <StatusBadge
                           variant={
                             req.status === 'approved'
@@ -278,6 +282,151 @@ export default function HrmTeamRequestsPage() {
           </>
         )}
       </div>
+
+      <SlideOverDrawer
+        open={Boolean(selectedRequest)}
+        onClose={() => setSelectedRequest(null)}
+        title={
+          selectedRequest
+            ? `${selectedRequest.member_name || selectedRequest.member_email || 'Employee'} · ${selectedRequest.leave_type?.name ?? 'Leave'}`
+            : ''
+        }
+        subtitle={
+          selectedRequest
+            ? `${selectedRequest.start_date} → ${selectedRequest.end_date} (${selectedRequest.total_days}d)`
+            : undefined
+        }
+        footer={
+          selectedRequest ? (
+            <div className="w-full flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => setSelectedRequest(null)}
+                className="px-3.5 py-1.5 text-xs font-medium text-[#171B26] bg-white border border-[#E7EAF0] hover:bg-[#F1F3F7] rounded-md transition-colors cursor-pointer"
+              >
+                Close
+              </button>
+              {selectedRequest.status === 'pending' && (
+                <div className="flex items-center gap-2">
+                  <Button
+                    size="sm"
+                    variant="destructive"
+                    loading={reviewingId === selectedRequest.id}
+                    disabled={Boolean(reviewingId)}
+                    onClick={async () => {
+                      await handleReview(selectedRequest.id, 'rejected');
+                      setSelectedRequest(null);
+                    }}
+                  >
+                    Reject
+                  </Button>
+                  <Button
+                    size="sm"
+                    loading={reviewingId === selectedRequest.id}
+                    disabled={Boolean(reviewingId)}
+                    className="bg-emerald-600 hover:bg-emerald-700"
+                    onClick={async () => {
+                      await handleReview(selectedRequest.id, 'approved');
+                      setSelectedRequest(null);
+                    }}
+                  >
+                    Approve
+                  </Button>
+                </div>
+              )}
+            </div>
+          ) : null
+        }
+      >
+        {selectedRequest && (
+          <div className="space-y-5 text-sm">
+            <div className="flex flex-wrap items-center gap-2">
+              <StatusBadge
+                variant={
+                  selectedRequest.status === 'approved'
+                    ? 'success'
+                    : selectedRequest.status === 'rejected'
+                    ? 'danger'
+                    : selectedRequest.status === 'pending'
+                    ? 'warning'
+                    : 'neutral'
+                }
+                className="capitalize"
+              >
+                {selectedRequest.status}
+              </StatusBadge>
+              {selectedRequest.is_emergency && <StatusBadge variant="warning">Emergency</StatusBadge>}
+              {selectedRequest.is_advance_credit && <StatusBadge variant="info">Advance Credit</StatusBadge>}
+            </div>
+
+            <div className="rounded-lg border border-[#E7EAF0] bg-[#FAFBFD] divide-y divide-[#E7EAF0] text-xs">
+              <div className="px-3.5 py-2.5 flex justify-between gap-4">
+                <span className="text-[#697386]">Employee</span>
+                <span className="font-medium text-[#171B26] text-right">
+                  {selectedRequest.member_name || selectedRequest.member_email || 'Employee'}
+                </span>
+              </div>
+              {selectedRequest.member_email && (
+                <div className="px-3.5 py-2.5 flex justify-between gap-4">
+                  <span className="text-[#697386]">Email</span>
+                  <span className="text-[#171B26] text-right">{selectedRequest.member_email}</span>
+                </div>
+              )}
+              {selectedRequest.reporting_manager_name && (
+                <div className="px-3.5 py-2.5 flex justify-between gap-4">
+                  <span className="text-[#697386]">Reporting Manager</span>
+                  <span className="font-medium text-[#171B26] text-right">
+                    {selectedRequest.reporting_manager_name}
+                  </span>
+                </div>
+              )}
+              <div className="px-3.5 py-2.5 flex justify-between gap-4">
+                <span className="text-[#697386]">Leave Type</span>
+                <span className="font-medium text-[#171B26] text-right">
+                  {selectedRequest.leave_type?.name ?? 'Leave'}
+                  {selectedRequest.leave_type?.code ? ` (${selectedRequest.leave_type.code})` : ''}
+                </span>
+              </div>
+              <div className="px-3.5 py-2.5 flex justify-between gap-4">
+                <span className="text-[#697386]">Duration Type</span>
+                <span className="font-medium text-[#171B26] text-right capitalize">
+                  {selectedRequest.is_half_day
+                    ? `Half Day (${selectedRequest.half_day_session?.replace('_', ' ') || '0.5 day'})`
+                    : 'Full Day'}
+                </span>
+              </div>
+              <div className="px-3.5 py-2.5 flex justify-between gap-4">
+                <span className="text-[#697386]">Dates</span>
+                <span className="font-medium text-[#171B26] tabular-nums text-right">
+                  {selectedRequest.start_date} → {selectedRequest.end_date} ({selectedRequest.total_days}d)
+                </span>
+              </div>
+              <div className="px-3.5 py-2.5 flex justify-between gap-4">
+                <span className="text-[#697386]">Submitted On</span>
+                <span className="text-[#171B26] tabular-nums text-right">
+                  {new Date(selectedRequest.created_at).toLocaleString()}
+                </span>
+              </div>
+            </div>
+
+            <div>
+              <div className="text-xs font-medium text-[#697386] mb-1.5">Reason</div>
+              <div className="rounded-lg border border-[#E7EAF0] bg-white p-3 text-xs text-[#171B26] whitespace-pre-wrap leading-relaxed">
+                {selectedRequest.reason?.trim() || 'No reason provided.'}
+              </div>
+            </div>
+
+            {selectedRequest.review_note && (
+              <div>
+                <div className="text-xs font-medium text-[#697386] mb-1.5">Review Note</div>
+                <div className="rounded-lg border border-[#E7EAF0] bg-white p-3 text-xs text-[#171B26] whitespace-pre-wrap leading-relaxed">
+                  {selectedRequest.review_note}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </SlideOverDrawer>
     </HrmShell>
   );
 }

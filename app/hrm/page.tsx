@@ -83,6 +83,7 @@ export default function HrmPage() {
   const [requests, setRequests] = useState<RequestRow[]>([]);
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [loading, setLoading] = useState(true);
+  const [selectedRequest, setSelectedRequest] = useState<RequestRow | null>(null);
 
   const [showForm, setShowForm] = useState(false);
   const [leaveTypeId, setLeaveTypeId] = useState('');
@@ -725,7 +726,8 @@ export default function HrmPage() {
               {filteredMyRequests.map((req) => (
                 <div
                   key={req.id}
-                  className="px-5 py-3.5 flex flex-wrap items-center justify-between gap-4 text-sm hover:bg-[#FAFBFD] transition-colors"
+                  onClick={() => setSelectedRequest(req)}
+                  className="px-5 py-3.5 flex flex-wrap items-center justify-between gap-4 text-sm hover:bg-[#FAFBFD] transition-colors cursor-pointer"
                 >
                   <div className="min-w-0 flex-1">
                     <div className="font-medium text-[#171B26] flex flex-wrap items-center gap-2">
@@ -747,7 +749,7 @@ export default function HrmPage() {
                     )}
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex items-center gap-2 shrink-0" onClick={(e) => e.stopPropagation()}>
                     <StatusBadge
                       variant={
                         req.status === 'approved'
@@ -779,6 +781,111 @@ export default function HrmPage() {
           )}
         </div>
       </div>
+
+      <SlideOverDrawer
+        open={Boolean(selectedRequest)}
+        onClose={() => setSelectedRequest(null)}
+        title={selectedRequest ? `${selectedRequest.leave_type?.name ?? 'Leave'} (${selectedRequest.total_days}d)` : ''}
+        subtitle={
+          selectedRequest
+            ? `${selectedRequest.start_date} → ${selectedRequest.end_date}`
+            : undefined
+        }
+        footer={
+          selectedRequest ? (
+            <div className="w-full flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => setSelectedRequest(null)}
+                className="px-3.5 py-1.5 text-xs font-medium text-[#171B26] bg-white border border-[#E7EAF0] hover:bg-[#F1F3F7] rounded-md transition-colors cursor-pointer"
+              >
+                Close
+              </button>
+              {(selectedRequest.status === 'pending' || selectedRequest.status === 'approved') && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await handleReview(selectedRequest.id, 'cancelled');
+                    setSelectedRequest(null);
+                  }}
+                  className="px-3 py-1.5 rounded-md border border-border text-xs font-medium hover:bg-muted cursor-pointer"
+                >
+                  Cancel Request
+                </button>
+              )}
+            </div>
+          ) : null
+        }
+      >
+        {selectedRequest && (
+          <div className="space-y-5 text-sm">
+            <div className="flex flex-wrap items-center gap-2">
+              <StatusBadge
+                variant={
+                  selectedRequest.status === 'approved'
+                    ? 'success'
+                    : selectedRequest.status === 'rejected'
+                    ? 'danger'
+                    : selectedRequest.status === 'pending'
+                    ? 'warning'
+                    : 'neutral'
+                }
+                className="capitalize"
+              >
+                {selectedRequest.status}
+              </StatusBadge>
+              {selectedRequest.is_emergency && <StatusBadge variant="warning">Emergency</StatusBadge>}
+              {selectedRequest.is_advance_credit && <StatusBadge variant="info">Advance Credit</StatusBadge>}
+            </div>
+
+            <div className="rounded-lg border border-[#E7EAF0] bg-[#FAFBFD] divide-y divide-[#E7EAF0] text-xs">
+              <div className="px-3.5 py-2.5 flex justify-between gap-4">
+                <span className="text-[#697386]">Leave Type</span>
+                <span className="font-medium text-[#171B26] text-right">
+                  {selectedRequest.leave_type?.name ?? 'Leave'}
+                  {selectedRequest.leave_type?.code ? ` (${selectedRequest.leave_type.code})` : ''}
+                </span>
+              </div>
+              <div className="px-3.5 py-2.5 flex justify-between gap-4">
+                <span className="text-[#697386]">Duration Type</span>
+                <span className="font-medium text-[#171B26] text-right capitalize">
+                  {selectedRequest.is_half_day
+                    ? `Half Day (${selectedRequest.half_day_session?.replace('_', ' ') || '0.5 day'})`
+                    : 'Full Day'}
+                </span>
+              </div>
+              <div className="px-3.5 py-2.5 flex justify-between gap-4">
+                <span className="text-[#697386]">Dates</span>
+                <span className="font-medium text-[#171B26] tabular-nums text-right">
+                  {selectedRequest.start_date} → {selectedRequest.end_date} ({selectedRequest.total_days}d)
+                </span>
+              </div>
+              <div className="px-3.5 py-2.5 flex justify-between gap-4">
+                <span className="text-[#697386]">Submitted On</span>
+                <span className="text-[#171B26] tabular-nums text-right">
+                  {new Date(selectedRequest.created_at).toLocaleString()}
+                </span>
+              </div>
+            </div>
+
+            <div>
+              <div className="text-xs font-medium text-[#697386] mb-1.5">Reason</div>
+              <div className="rounded-lg border border-[#E7EAF0] bg-white p-3 text-xs text-[#171B26] whitespace-pre-wrap leading-relaxed">
+                {selectedRequest.reason?.trim() || 'No reason provided.'}
+              </div>
+            </div>
+
+            {selectedRequest.review_note && (
+              <div>
+                <div className="text-xs font-medium text-[#697386] mb-1.5">Review Note</div>
+                <div className="rounded-lg border border-[#E7EAF0] bg-white p-3 text-xs text-[#171B26] whitespace-pre-wrap leading-relaxed">
+                  {selectedRequest.review_note}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </SlideOverDrawer>
     </HrmShell>
   );
 }
