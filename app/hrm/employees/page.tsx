@@ -8,6 +8,7 @@ import { useWorkspace } from '../../../components/providers/workspace-provider';
 import { createClient } from '../../../lib/supabase/client';
 import { toast } from '../../../lib/stores/toast-store';
 import { hasPermission, canAccessHrmManagement, isHiddenAccount } from '../../../lib/permissions';
+import { invalidateHRMCache } from '../../../lib/services/hrm-service';
 import { PageHeader } from '../../../components/ui/page-header';
 import { Button } from '../../../components/ui/button';
 import { Input } from '../../../components/ui/input';
@@ -145,6 +146,12 @@ export default function HrmEmployeesPage() {
         { onConflict: 'organization_member_id' }
       );
       if (error) throw error;
+      try {
+        await supabase.rpc('sync_hrm_balances_for_org', { p_org_id: currentOrg.id });
+      } catch {
+        // Ignore if RPC is not yet available
+      }
+      invalidateHRMCache(currentOrg.id);
       toast.success('Employee HRM profile saved');
       setEditing(null);
       loadEmployees();
@@ -221,6 +228,7 @@ export default function HrmEmployeesPage() {
           .upsert(upserts, { onConflict: 'organization_member_id,leave_type_id,year' });
         if (upErr) throw upErr;
       }
+      invalidateHRMCache(currentOrg.id);
 
       toast.success(`Initialized ${year} leave balances for ${employees.length} employees`);
     } catch (err: any) {
