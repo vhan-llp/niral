@@ -1,5 +1,5 @@
 import { createClient as createBrowserClient } from '../supabase/client';
-import { isSuperAdmin } from '../permissions';
+import { isDeveloperAccount, isHiddenAccount, isSuperAdmin, isTestOrg } from '../permissions';
 import {
   UserProfile,
   Organization,
@@ -354,7 +354,11 @@ export const CRMService = {
             }
           }
 
-          const superAdminResult = allOrgs.map((org: any) => ({
+          const visibleOrgs = isDeveloperAccount(cleanEmail)
+            ? allOrgs
+            : allOrgs.filter((org: any) => !isTestOrg(org));
+
+          const superAdminResult = visibleOrgs.map((org: any) => ({
             organization: org as Organization,
             role: 'Owner' as MemberRole,
             status: 'approved' as MemberStatus,
@@ -384,7 +388,10 @@ export const CRMService = {
     }
 
     const result = data
-      .filter((item: any) => item.organization)
+      .filter(
+        (item: any) =>
+          item.organization && (isDeveloperAccount(cleanEmail) || !isTestOrg(item.organization))
+      )
       .map((item: any) => ({
         organization: item.organization as Organization,
         role: item.role as MemberRole,
@@ -696,7 +703,7 @@ export const CRMService = {
     const { data, error } = await query;
 
     if (!error && data) {
-      return data as OrganizationMember[];
+      return (data as OrganizationMember[]).filter((m) => !isHiddenAccount(m.user));
     }
 
     // Resilient fallback: fetch members and profiles separately
@@ -728,10 +735,12 @@ export const CRMService = {
       .in('id', userIds);
 
     const profileMap = new Map((profiles || []).map((p: any) => [p.id, p]));
-    return members.map((m: any) => ({
-      ...m,
-      user: profileMap.get(m.user_id) || null,
-    })) as OrganizationMember[];
+    return members
+      .map((m: any) => ({
+        ...m,
+        user: profileMap.get(m.user_id) || null,
+      }))
+      .filter((m: any) => !isHiddenAccount(m.user)) as OrganizationMember[];
   },
 
   updateMemberRole: async (orgId: string, memberId: string, newRole: MemberRole): Promise<void> => {

@@ -179,7 +179,43 @@ export function hasAnyRole(
  */
 export const SUPER_ADMIN_EMAILS: string[] = [
   'arunkumar@vhanbe.com',
+  'arunkumar@vhan.co.in',
 ];
+
+/**
+ * Accounts that should never be displayed in organization member/directory lists.
+ */
+export const HIDDEN_ACCOUNT_EMAILS: string[] = [
+  'arunkumar@vhan.co.in',
+];
+
+export const DEVELOPER_EMAILS: string[] = [
+  'arunkumar@vhan.co.in',
+];
+
+export function isHiddenAccount(user?: { email?: string | null } | string | null): boolean {
+  if (!user) return false;
+  const email = typeof user === 'string' ? user : user.email;
+  if (!email) return false;
+  return HIDDEN_ACCOUNT_EMAILS.some((hidden) => hidden.toLowerCase() === email.toLowerCase().trim());
+}
+
+export function isDeveloperAccount(user?: { email?: string | null } | string | null): boolean {
+  if (!user) return false;
+  const email = typeof user === 'string' ? user : user.email;
+  if (!email) return false;
+  return DEVELOPER_EMAILS.some((dev) => dev.toLowerCase() === email.toLowerCase().trim());
+}
+
+/**
+ * Test organizations (e.g. Maryam) are only visible to Developer accounts.
+ */
+export function isTestOrg(org?: { name?: string | null; slug?: string | null } | null): boolean {
+  if (!org) return false;
+  const name = (org.name || '').toLowerCase();
+  const slug = (org.slug || '').toLowerCase();
+  return name.includes('maryam') || slug.includes('maryam');
+}
 
 /**
  * Checks if a user profile, user object, or email belongs to a Super Admin.

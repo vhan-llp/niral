@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { ArrowRight, Check, LayoutGrid } from 'lucide-react';
+import { ArrowRight, Briefcase, Check, LayoutGrid } from 'lucide-react';
 import { useWorkspace } from '../providers/workspace-provider';
 import { getAvailableAppsForMember, NiralApp } from '../../lib/services/app-service';
 import {
@@ -96,46 +96,71 @@ export function AppsDrawer({
               ))}
             </div>
           ) : (
-            apps.map((app) => {
-              const isActive = activeAppSlug === app.slug;
-              const brand = APP_BRANDING[app.slug] ?? {
-                title: `Niral ${app.name}`,
-                subtitle: app.description || 'Workspace application',
-              };
-              return (
-                <button
-                  key={app.slug}
-                  type="button"
-                  onClick={() => handleOpenApp(app)}
-                  className={cn(
-                    'w-full flex items-center gap-3 p-3 rounded-lg border text-left transition-colors cursor-pointer',
-                    isActive
-                      ? 'border-[#0A0D14] bg-[#FAFAFA]'
-                      : 'border-[#E6E8EC] bg-white hover:bg-[#F4F5F7]'
-                  )}
-                >
-                  <div
-                    className={cn(
-                      'w-10 h-10 rounded-lg flex items-center justify-center shrink-0',
-                      getAppTileClass(app.slug)
-                    )}
-                  >
-                    <AppIcon slugOrIcon={app.slug} className="w-5 h-5" />
+            <>
+              {apps
+                .filter((app) => app.slug !== 'ats')
+                .map((app) => {
+                  const isActive = activeAppSlug === app.slug;
+                  const brand = APP_BRANDING[app.slug] ?? {
+                    title: `Niral ${app.name}`,
+                    subtitle: app.description || 'Workspace application',
+                  };
+                  return (
+                    <button
+                      key={app.slug}
+                      type="button"
+                      onClick={() => handleOpenApp(app)}
+                      className={cn(
+                        'w-full flex items-center gap-3 p-3 rounded-lg border text-left transition-colors cursor-pointer',
+                        isActive
+                          ? 'border-[#0A0D14] bg-[#FAFAFA]'
+                          : 'border-[#E6E8EC] bg-white hover:bg-[#F4F5F7]'
+                      )}
+                    >
+                      <div
+                        className={cn(
+                          'w-10 h-10 rounded-lg flex items-center justify-center shrink-0',
+                          getAppTileClass(app.slug)
+                        )}
+                      >
+                        <AppIcon slugOrIcon={app.slug} className="w-5 h-5" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-sm font-semibold text-[#0A0D14] truncate">
+                            {brand.title}
+                          </span>
+                          {isActive && <Check className="w-4 h-4 text-[#0A0D14] shrink-0" />}
+                        </div>
+                        <p className="text-[11px] text-[#697386] line-clamp-1 mt-0.5">
+                          {brand.subtitle}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })}
+
+              {/* ATS — Coming Soon (disabled until ready) */}
+              <div
+                aria-disabled="true"
+                className="w-full flex items-center gap-3 p-3 rounded-lg border border-dashed border-[#E6E8EC] bg-[#FAF9F6] text-left opacity-75 cursor-not-allowed select-none"
+              >
+                <div className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0 bg-[#F1F3F7] text-[#646B7A]">
+                  <Briefcase className="w-5 h-5" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-semibold text-[#0A0D14] truncate">ATS</span>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#F1F3F7] text-[#5E6470] border border-[#E5E2DC] shrink-0">
+                      Coming Soon
+                    </span>
                   </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-semibold text-[#0A0D14] truncate">
-                        {brand.title}
-                      </span>
-                      {isActive && <Check className="w-4 h-4 text-[#0A0D14] shrink-0" />}
-                    </div>
-                    <p className="text-[11px] text-[#697386] line-clamp-1 mt-0.5">
-                      {brand.subtitle}
-                    </p>
-                  </div>
-                </button>
-              );
-            })
+                  <p className="text-[11px] text-[#697386] line-clamp-1 mt-0.5">
+                    Applicant tracking &amp; candidate pipelines
+                  </p>
+                </div>
+              </div>
+            </>
           )}
         </div>
 

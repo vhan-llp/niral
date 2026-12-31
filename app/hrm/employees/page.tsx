@@ -7,7 +7,7 @@ import { HrmShell, HrmAccessRestricted } from '../../../components/layout/hrm-sh
 import { useWorkspace } from '../../../components/providers/workspace-provider';
 import { createClient } from '../../../lib/supabase/client';
 import { toast } from '../../../lib/stores/toast-store';
-import { hasPermission, canAccessHrmManagement } from '../../../lib/permissions';
+import { hasPermission, canAccessHrmManagement, isHiddenAccount } from '../../../lib/permissions';
 import { PageHeader } from '../../../components/ui/page-header';
 import { Button } from '../../../components/ui/button';
 import { Input } from '../../../components/ui/input';
@@ -84,7 +84,9 @@ export default function HrmEmployeesPage() {
       const profMap = new Map<string, any>();
       (profiles ?? []).forEach((p: any) => profMap.set(p.organization_member_id, p));
 
-      const rows: EmployeeRow[] = (members ?? []).map((m: any) => {
+      const rows: EmployeeRow[] = (members ?? [])
+        .filter((m: any) => !isHiddenAccount(userMap.get(m.user_id)))
+        .map((m: any) => {
         const p = profMap.get(m.id);
         const u = userMap.get(m.user_id);
         return {

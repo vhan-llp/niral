@@ -10,6 +10,7 @@ import {
   ShieldCheck,
   ShieldAlert,
   LogOut,
+  Briefcase,
 } from 'lucide-react';
 import { useWorkspace } from '../../components/providers/workspace-provider';
 import { getAvailableAppsForMember, NiralApp } from '../../lib/services/app-service';
@@ -167,38 +168,64 @@ export default function AppLauncherPage() {
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {apps.map((app) => {
-              const Icon = getAppIcon(app.slug);
-              return (
-                <Link
-                  key={app.slug}
-                  href={app.base_path}
-                  className="group rounded-lg border border-[#E5E2DC] bg-white p-5 hover:border-[#0A0D14] transition-colors flex flex-col justify-between"
-                >
-                  <div>
-                    <div
-                      className={`w-9 h-9 rounded-md flex items-center justify-center mb-3.5 ${getAppTileClass(
-                        app.slug
-                      )}`}
-                    >
-                      <Icon className="w-4 h-4" />
+            {apps
+              .filter((app) => app.slug !== 'ats')
+              .map((app) => {
+                const Icon = getAppIcon(app.slug);
+                return (
+                  <Link
+                    key={app.slug}
+                    href={app.base_path}
+                    className="group rounded-lg border border-[#E5E2DC] bg-white p-5 hover:border-[#0A0D14] transition-colors flex flex-col justify-between"
+                  >
+                    <div>
+                      <div
+                        className={`w-9 h-9 rounded-md flex items-center justify-center mb-3.5 ${getAppTileClass(
+                          app.slug
+                        )}`}
+                      >
+                        <Icon className="w-4 h-4" />
+                      </div>
+                      <h2 className="text-base font-semibold text-[#0A0D14]">
+                        {app.slug === 'hrm' ? 'LMS' : app.slug === 'crm' ? 'CRM' : app.name}
+                      </h2>
+                      {app.description && (
+                        <p className="text-[13px] text-[#5E6470] mt-1">
+                          {app.description}
+                        </p>
+                      )}
                     </div>
-                    <h2 className="text-base font-semibold text-[#0A0D14]">
-                      {app.slug === 'hrm' ? 'LMS' : app.slug === 'crm' ? 'CRM' : app.name}
-                    </h2>
-                    {app.description && (
-                      <p className="text-[13px] text-[#5E6470] mt-1">
-                        {app.description}
-                      </p>
-                    )}
+                    <div className="mt-4 inline-flex items-center gap-1.5 text-xs font-medium text-[#0A0D14]">
+                      Open
+                      <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+                    </div>
+                  </Link>
+                );
+              })}
+
+            {/* ATS — Coming Soon (disabled until ready) */}
+            <div
+              aria-disabled="true"
+              className="rounded-lg border border-dashed border-[#E5E2DC] bg-[#FAF9F6] p-5 flex flex-col justify-between opacity-75 cursor-not-allowed select-none"
+            >
+              <div>
+                <div className="flex items-start justify-between gap-2 mb-3.5">
+                  <div className="w-9 h-9 rounded-md flex items-center justify-center bg-[#F1F3F7] text-[#646B7A]">
+                    <Briefcase className="w-4 h-4" />
                   </div>
-                  <div className="mt-4 inline-flex items-center gap-1.5 text-xs font-medium text-[#0A0D14]">
-                    Open
-                    <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
-                  </div>
-                </Link>
-              );
-            })}
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#F1F3F7] text-[#5E6470] border border-[#E5E2DC]">
+                    Coming Soon
+                  </span>
+                </div>
+                <h2 className="text-base font-semibold text-[#0A0D14]">ATS</h2>
+                <p className="text-[13px] text-[#5E6470] mt-1">
+                  Applicant tracking, client requirements, and candidate pipelines.
+                </p>
+              </div>
+              <div className="mt-4 inline-flex items-center gap-1.5 text-xs font-medium text-[#646B7A]">
+                Coming Soon
+              </div>
+            </div>
           </div>
         )}
       </main>

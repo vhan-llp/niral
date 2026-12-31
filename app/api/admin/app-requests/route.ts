@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '../../../../lib/supabase/server';
 import { createAdminClient } from '../../../../lib/supabase/admin';
-import { isSuperAdmin } from '../../../../lib/permissions';
+import { isDeveloperAccount, isSuperAdmin, isTestOrg } from '../../../../lib/permissions';
 
 function slugify(text: string) {
   return (
@@ -117,10 +117,12 @@ export async function GET() {
       appMap.set(oa.organization_id, list);
     });
 
-    const enrichedOrgs = (orgs ?? []).map((o: any) => ({
-      ...o,
-      enabledApps: appMap.get(o.id) ?? [],
-    }));
+    const enrichedOrgs = (orgs ?? [])
+      .filter((o: any) => isDeveloperAccount(user) || !isTestOrg(o))
+      .map((o: any) => ({
+        ...o,
+        enabledApps: appMap.get(o.id) ?? [],
+      }));
 
     return NextResponse.json({
       isSuperAdmin: true,
@@ -318,12 +320,11 @@ export async function PATCH(req: NextRequest) {
       if (!organizationId) {
         return NextResponse.json({ error: 'Missing organizationId' }, { status: 400 });
       }
-      const { error: delErr } = await admin
-        .from('organizations')
-        .delete()
-        .eq('id', organizationId);
-      if (delErr) {
-        return NextResponse.json({ error: delErr.message }, { status: 500 });
+      const { error: rpcErr } = await admin.rpc('delete_organization_by_super_admin', {
+        p_org_id: organizationId,
+      });
+      if (rpcErr) {
+        return NextResponse.json({ error: rpcErr.message }, { status: 500 });
       }
       return NextResponse.json({ success: true });
     }
